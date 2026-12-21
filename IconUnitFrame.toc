@@ -4,7 +4,7 @@
 ## Notes-frFR: Icônes de classe et de service, niveau, vie, buffs et debuffs au-dessus des personnages. Apparence des barres d'info au choix.
 ## Author: Mana
 ## Version: @project-version@
-## IconTexture: Interface\Minimap\Tracking\Class
+## IconTexture: Interface\Icons\ClassIcon_Warrior
 ## SavedVariables: IconUnitFrameDB
 ## X-License: MIT
 ## X-Category: Unit Frames

@@ -135,14 +135,8 @@ function ns.CreateMinimapButton()
     local icon = button:CreateTexture(nil, "ARTWORK")
     icon:SetSize(20, 20)
     icon:SetPoint("TOPLEFT", 6, -5)
-    local _, class = UnitClass("player")
-    local coords = class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
-    if coords then
-        icon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
-        icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-    else
-        icon:SetTexture("Interface\\Minimap\\Tracking\\Class")
-    end
+    icon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles") -- round class icons: the warrior
+    icon:SetTexCoord(0, 0.25, 0, 0.25)
 
     local border = button:CreateTexture(nil, "OVERLAY")
     border:SetSize(53, 53)
@@ -170,7 +164,7 @@ function ns.CreateMinimapButton()
     if AddonCompartmentFrame and AddonCompartmentFrame.RegisterAddon then
         pcall(AddonCompartmentFrame.RegisterAddon, AddonCompartmentFrame, {
             text = ns.TITLE,
-            icon = "Interface\\Minimap\\Tracking\\Class",
+            icon = "Interface\\Icons\\ClassIcon_Warrior",
             notCheckable = true,
             func = function(_, _, _, _, mouse)
                 if mouse == "RightButton" then ns.ShowMenu(button) else ns.OpenOptions() end
