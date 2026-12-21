@@ -6,6 +6,7 @@
 
 local _, ns = ...
 local Public = ns.Public
+local T = ns.T
 
 ns.plates = {}     -- [plate] = { unit, kind, row, target, mode, frame }
 ns.unitPlates = {} -- [unit token] = plate, from NAME_PLATE_UNIT_ADDED to _REMOVED
@@ -417,10 +418,10 @@ function ns.DescribeTarget()
     local rec = plate and ns.plates[plate]
     local badge = plate and badges[plate]
     local frame = plate and plate.UnitFrame
-    local state = not plate and "aucune barre"
-        or (frame and frame:IsForbidden() and "verrouillée par le jeu")
+    local state = not plate and T("aucune barre")
+        or (frame and frame:IsForbidden() and T("verrouillée par le jeu"))
         or "ok"
-    return ("barre : %s | type : %s | ligne : %s | apparence : %s | icône : %s"):format(state,
+    return T("barre : %s | type : %s | ligne : %s | apparence : %s | icône : %s"):format(state,
         tostring(rec and rec.kind), tostring(rec and rec.row), tostring(rec and rec.mode),
         tostring(badge and (badge.class:IsShown() or badge.npc:IsShown()) or false))
 end

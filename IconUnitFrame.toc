@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Icon Unit Frame
-## Notes: Icônes de classe et de service, niveau, vie, buffs et debuffs au-dessus des personnages. Apparence des barres d'info au choix.
+## Notes: Class and service icons, level, health, buffs and debuffs above characters. Choose what each nameplate shows.
 ## Notes-frFR: Icônes de classe et de service, niveau, vie, buffs et debuffs au-dessus des personnages. Apparence des barres d'info au choix.
 ## Author: Mana
 ## Version: @project-version@
@@ -10,6 +10,7 @@
 ## X-Category: Unit Frames
 ## X-Curse-Project-ID: 1890765
 
+Locale.lua
 Core.lua
 NPC.lua
 Bubbles.lua

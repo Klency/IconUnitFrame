@@ -4,6 +4,7 @@
 -- class icon and bubbles per kind of unit (checkbox grid).
 
 local _, ns = ...
+local T = ns.T
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local CLASS_ICONS = "Interface\\TargetingFrame\\UI-Classes-Circles"
@@ -73,16 +74,16 @@ StaticPopupDialogs.ICONUNITFRAME_CONFIRM = {
 function ns.AskProfileName(title, copyFrom)
     StaticPopup_Show("ICONUNITFRAME_PROFILE_NAME", title, nil, {
         done = function(name)
-            if not ns.NewProfile(name, copyFrom) then ns.Print("nom vide ou déjà utilisé.") end
+            if not ns.NewProfile(name, copyFrom) then ns.Print(T("nom vide ou déjà utilisé.")) end
         end,
     })
 end
 
 function ns.AskRename()
     local old = ns.profileName
-    local popup = StaticPopup_Show("ICONUNITFRAME_PROFILE_NAME", "Nouveau nom du profil « " .. old .. " » :", nil, {
+    local popup = StaticPopup_Show("ICONUNITFRAME_PROFILE_NAME", T("Nouveau nom du profil « %s » :"):format(old), nil, {
         done = function(name)
-            if not ns.RenameProfile(old, name) then ns.Print("nom vide ou déjà utilisé.") end
+            if not ns.RenameProfile(old, name) then ns.Print(T("nom vide ou déjà utilisé.")) end
         end,
     })
     local box = popup and EditBoxOf(popup)
@@ -113,7 +114,7 @@ local function KeyField(parent, get, set)
         if key and key ~= "" then
             b:SetText(GetBindingText and GetBindingText(key) or key)
         else
-            b:SetText("|cff999999Aucun|r")
+            b:SetText("|cff999999" .. T("Aucun") .. "|r")
         end
     end
     local function Stop()
@@ -129,7 +130,7 @@ local function KeyField(parent, get, set)
         end
         self.waiting = true
         self:EnableKeyboard(true)
-        self:SetText("|cffffd100Appuie sur une touche...|r")
+        self:SetText("|cffffd100" .. T("Appuie sur une touche...") .. "|r")
     end)
     b:SetScript("OnKeyDown", function(self, key)
         if not self.waiting then
@@ -211,7 +212,7 @@ local function Slider(parent, label, low, high, get, set, step, show)
     s:SetScript("OnValueChanged", function(_, value)
         value = math.floor(value / step + 0.5) * step
         if not quiet and ns.db then set(value) end
-        title:SetText(label .. " : " .. show(value)) -- after set: the text may show what the game kept
+        title:SetText(label .. T(" : ") .. show(value)) -- after set: the text may show what the game kept
     end)
     local function Arrow(left)
         local b = CreateFrame("Button", nil, s)
@@ -230,7 +231,7 @@ local function Slider(parent, label, low, high, get, set, step, show)
     OnRefresh(function()
         quiet = true -- showing the current value must not save it
         s:SetValue(get())
-        title:SetText(label .. " : " .. show(get()))
+        title:SetText(label .. T(" : ") .. show(get()))
         quiet = false
     end)
     return s
@@ -264,8 +265,8 @@ local function Build()
     local title = Text(content, "GameFontNormalLarge", ns.TITLE)
     title:SetPoint("TOPLEFT", 16, -12)
     local intro = Text(content, "GameFontHighlightSmall",
-        "Icônes de classe et de service, niveau, vie, buffs et debuffs au-dessus des personnages.\n"
-        .. "Clic droit sur le bouton de la minimap pour les mêmes réglages en menu.")
+        T("Icônes de classe et de service, niveau, vie, buffs et debuffs au-dessus des personnages.\n"
+        .. "Clic droit sur le bouton de la minimap pour les mêmes réglages en menu."))
     intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
     intro:SetJustifyH("LEFT")
 
@@ -273,8 +274,23 @@ local function Build()
     local db = function() return ns.db end
     local function Number(key) return function() return db()[key] end end
 
+    -- Language
+    local languageButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
+    languageButton:SetSize(180, 20)
+    languageButton:SetPoint("TOPRIGHT", content, "TOPLEFT", RIGHT_X + LABEL_W + 5 * COL_W, -8)
+    OnRefresh(function()
+        languageButton:SetText(T("Langue") .. T(" : ") .. ns.LanguageLabel() .. "  |cffffd100v|r")
+    end)
+    languageButton:SetScript("OnClick", function(self)
+        if MenuUtil and MenuUtil.CreateContextMenu then
+            MenuUtil.CreateContextMenu(self, function(_, root) ns.LanguageRadios(root) end)
+        else
+            ns.SetLanguage(ns.NextKey(ns.LANGUAGES, ns.Language()))
+        end
+    end)
+
     -- Profiles
-    local profileTitle = Text(content, "GameFontNormal", "Profil (propre à chaque personnage)")
+    local profileTitle = Text(content, "GameFontNormal", T("Profil (propre à chaque personnage)"))
     profileTitle:SetPoint("TOPLEFT", intro, "BOTTOMLEFT", 0, -14)
     local profileButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     profileButton:SetSize(196, 22)
@@ -283,7 +299,7 @@ local function Build()
     profileButton:SetScript("OnClick", function(self)
         if MenuUtil and MenuUtil.CreateContextMenu then
             MenuUtil.CreateContextMenu(self, function(_, root)
-                root:CreateTitle("Profils")
+                root:CreateTitle(T("Profils"))
                 for _, name in ipairs(ns.ProfileNames()) do
                     root:CreateRadio(name, function() return ns.profileName == name end,
                         function() ns.SetProfile(name) end)
@@ -301,51 +317,51 @@ local function Build()
         b:SetScript("OnClick", onClick)
         return b
     end
-    local newButton = SmallButton("Nouveau", 70, function() ns.AskProfileName("Nom du nouveau profil :") end)
+    local newButton = SmallButton(T("Nouveau"), 70, function() ns.AskProfileName(T("Nom du nouveau profil :")) end)
     newButton:SetPoint("TOPLEFT", profileButton, "BOTTOMLEFT", 0, -4)
-    local copyButton = SmallButton("Copier", 62, function()
-        ns.AskProfileName("Nom de la copie de « " .. ns.profileName .. " » :", ns.profileName)
+    local copyButton = SmallButton(T("Copier"), 62, function()
+        ns.AskProfileName(T("Nom de la copie de « %s » :"):format(ns.profileName), ns.profileName)
     end)
     copyButton:SetPoint("LEFT", newButton, "RIGHT", 4, 0)
-    local renameButton = SmallButton("Renommer", 78, ns.AskRename)
+    local renameButton = SmallButton(T("Renommer"), 78, ns.AskRename)
     renameButton:SetPoint("LEFT", copyButton, "RIGHT", 4, 0)
-    local deleteButton = SmallButton("Supprimer", 80, function()
+    local deleteButton = SmallButton(T("Supprimer"), 80, function()
         if #ns.ProfileNames() < 2 then
-            ns.Print("impossible de supprimer le seul profil.")
+            ns.Print(T("impossible de supprimer le seul profil."))
             return
         end
         local name = ns.profileName
-        ns.Confirm("Supprimer le profil « " .. name .. " » ?", function() ns.DeleteProfile(name) end)
+        ns.Confirm(T("Supprimer le profil « %s » ?"):format(name), function() ns.DeleteProfile(name) end)
     end)
     deleteButton:SetPoint("LEFT", renameButton, "RIGHT", 4, 0)
-    local defaultButton = SmallButton("Par défaut", 90, function()
-        ns.Confirm("Remettre tous les réglages du profil « " .. ns.profileName .. " » par défaut ?",
+    local defaultButton = SmallButton(T("Par défaut"), 90, function()
+        ns.Confirm(T("Remettre tous les réglages du profil « %s » par défaut ?"):format(ns.profileName),
             ns.ResetProfile)
     end)
     defaultButton:SetPoint("LEFT", profileButton, "RIGHT", 8, 0)
 
-    local keyLabel = Text(content, "GameFontHighlightSmall", "Raccourci vers ce profil")
+    local keyLabel = Text(content, "GameFontHighlightSmall", T("Raccourci vers ce profil"))
     keyLabel:SetPoint("TOPLEFT", newButton, "BOTTOMLEFT", 0, -12)
     local keyField = KeyField(content, function() return ns.global.keys[ns.profileName] end,
         function(key) SetShortcut(ns.profileName, key) end)
     keyField:SetPoint("LEFT", keyLabel, "LEFT", 150, 0)
-    local nextLabel = Text(content, "GameFontHighlightSmall", "Raccourci profil suivant")
+    local nextLabel = Text(content, "GameFontHighlightSmall", T("Raccourci profil suivant"))
     nextLabel:SetPoint("TOPLEFT", keyLabel, "BOTTOMLEFT", 0, -14)
     local nextField = KeyField(content, function() return ns.global.nextKey end,
         function(key) SetShortcut(nil, key) end)
     nextField:SetPoint("LEFT", nextLabel, "LEFT", 150, 0)
     local keyNote = Text(content, "GameFontDisableSmall",
-        "Clic puis une touche (avec Ctrl / Alt / Maj si tu veux). Clic droit : effacer.\n"
-        .. "Le raccourci passe avant l'action déjà liée à cette touche.")
+        T("Clic puis une touche (avec Ctrl / Alt / Maj si tu veux). Clic droit : effacer.\n"
+        .. "Le raccourci passe avant l'action déjà liée à cette touche."))
     keyNote:SetPoint("TOPLEFT", nextLabel, "BOTTOMLEFT", 0, -12)
     keyNote:SetWidth(LEFT_W)
     keyNote:SetJustifyH("LEFT")
     local sliders = {
-        { "Taille de l'icône de classe", "classIconSize", ns.ResizeAll },
-        { "Épaisseur du cercle de classe", "classRing", ns.ResizeAll },
-        { "Taille des icônes de PNJ", "npcIconSize", ns.ResizeAll },
-        { "Décalage horizontal", "offsetX", ns.RefreshAll },
-        { "Décalage vertical", "offsetY", ns.RefreshAll },
+        { T("Taille de l'icône de classe"), "classIconSize", ns.ResizeAll },
+        { T("Épaisseur du cercle de classe"), "classRing", ns.ResizeAll },
+        { T("Taille des icônes de PNJ"), "npcIconSize", ns.ResizeAll },
+        { T("Décalage horizontal"), "offsetX", ns.RefreshAll },
+        { T("Décalage vertical"), "offsetY", ns.RefreshAll },
     }
     local last
     for i, def in ipairs(sliders) do
@@ -363,9 +379,9 @@ local function Build()
         last = s
     end
 
-    local distanceRows = { { "Distance générale (mètres)", "distance" } }
+    local distanceRows = { { T("Distance générale (mètres)"), "distance" } }
     if ns.HasCVar(ns.DistanceCVar("playerDistance")) then
-        distanceRows[2] = { "Distance des joueurs (mètres)", "playerDistance" }
+        distanceRows[2] = { T("Distance des joueurs (mètres)"), "playerDistance" }
     end
     for _, def in ipairs(distanceRows) do
         local key = def[2]
@@ -379,8 +395,8 @@ local function Build()
                 -- the value the game really uses (it caps it, and waits for the end of a fight)
                 local inGame = tonumber(GetCVar(ns.DistanceCVar(key)) or "")
                 local text = tostring(v)
-                if inGame and math.floor(inGame + 0.5) ~= v then text = text .. "  |cffff8040(jeu : " .. inGame .. ")|r" end
-                if db()[key] == "game" then text = text .. "  |cff999999(défaut du jeu)|r" end
+                if inGame and math.floor(inGame + 0.5) ~= v then text = text .. "  |cffff8040" .. T("(jeu : %s)"):format(inGame) .. "|r" end
+                if db()[key] == "game" then text = text .. "  |cff999999" .. T("(défaut du jeu)") .. "|r" end
                 return text
             end)
         s:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -36)
@@ -388,19 +404,19 @@ local function Build()
     end
     local resetDistance = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     resetDistance:SetSize(190, 22)
-    resetDistance:SetText("Distances : défaut du jeu")
+    resetDistance:SetText(T("Distances : défaut du jeu"))
     resetDistance:SetScript("OnClick", function()
         ns.ResetDistance()
         for _, fn in ipairs(refreshers) do fn() end
     end)
     resetDistance:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine("Remet la distance générale et celle des joueurs à la valeur par défaut du jeu.", 1, 1, 1, true)
+        GameTooltip:AddLine(T("Remet la distance générale et celle des joueurs à la valeur par défaut du jeu."), 1, 1, 1, true)
         GameTooltip:Show()
     end)
     resetDistance:SetScript("OnLeave", function() GameTooltip:Hide() end)
     -- enemies: shorter distances measured by the addon (the value after the last one = "max")
-    local enemySlider = Slider(content, "Distance des barres ennemies", ns.ENEMY_RANGES[1], ns.ENEMY_RANGE_MAX,
+    local enemySlider = Slider(content, T("Distance des barres ennemies"), ns.ENEMY_RANGES[1], ns.ENEMY_RANGE_MAX,
         function()
             local v = db().enemyDistance
             return (type(v) == "number" and v > 0) and v or ns.ENEMY_RANGE_MAX
@@ -409,13 +425,13 @@ local function Build()
             db().enemyDistance = (v >= ns.ENEMY_RANGE_MAX) and 0 or v
             ns.UpdateEnemyRanges()
         end, 5,
-        function(v) return (v >= ns.ENEMY_RANGE_MAX) and "comme la générale" or (v .. " m") end)
+        function(v) return (v >= ns.ENEMY_RANGE_MAX) and T("comme la générale") or (v .. T(" m")) end)
     enemySlider:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -36)
     last = enemySlider
 
     local distanceNote = Text(content, "GameFontDisableSmall",
-        "Distance générale : celle des barres d'info du jeu (le jeu peut la plafonner).\n"
-        .. "Ennemis en « Barre complète » : au-delà, la barre s'efface et le nom rouge reste.")
+        T("Distance générale : celle des barres d'info du jeu (le jeu peut la plafonner).\n"
+        .. "Ennemis en « Barre complète » : au-delà, la barre s'efface et le nom rouge reste."))
     distanceNote:SetPoint("TOPLEFT", last, "BOTTOMLEFT", -24, -22)
     distanceNote:SetWidth(LEFT_W)
     distanceNote:SetJustifyH("LEFT")
@@ -423,7 +439,7 @@ local function Build()
 
     local minimapCheck = Check(content)
     minimapCheck:SetPoint("TOPLEFT", resetDistance, "BOTTOMLEFT", -4, -8)
-    local minimapLabel = Text(content, "GameFontHighlightSmall", "Bouton sur la minimap")
+    local minimapLabel = Text(content, "GameFontHighlightSmall", T("Bouton sur la minimap"))
     minimapLabel:SetPoint("LEFT", minimapCheck, "RIGHT", 2, 0)
     minimapCheck:SetScript("OnClick", function(self)
         ns.global.minimap.hide = not self:GetChecked()
@@ -431,7 +447,7 @@ local function Build()
     end)
     OnRefresh(function() minimapCheck:SetChecked(not ns.global.minimap.hide) end)
 
-    local npcTitle = Text(content, "GameFontNormal", "Icônes des PNJ alliés")
+    local npcTitle = Text(content, "GameFontNormal", T("Icônes des PNJ alliés"))
     npcTitle:SetPoint("TOPLEFT", minimapCheck, "BOTTOMLEFT", 4, -10)
     for i, cat in ipairs(ns.NPC_CATEGORIES) do
         local check = Check(content, 22)
@@ -450,7 +466,7 @@ local function Build()
     local function ColX(c) return LABEL_W + (c - 0.5) * COL_W end
 
     -- Look of the game's plates
-    local lookTitle = Text(content, "GameFontNormal", "Apparence des barres d'info")
+    local lookTitle = Text(content, "GameFontNormal", T("Apparence des barres d'info"))
     lookTitle:SetPoint("TOPLEFT", right, "TOPLEFT", 0, 0)
     local lookTop = CreateFrame("Frame", nil, content)
     lookTop:SetSize(1, 1)
@@ -491,18 +507,18 @@ local function Build()
         if mode.key == "icon" then
             PreviewIcon(x, y, 22)
         elseif mode.key == "name" then
-            local name = Text(content, "GameFontNormal", "Nom")
+            local name = Text(content, "GameFontNormal", T("Nom"))
             name:SetTextColor(1, 1, 1)
             name:SetPoint("CENTER", lookTop, "TOPLEFT", x, y)
         elseif mode.key == "bar" then
-            local name = Text(content, "GameFontHighlightSmall", "Nom")
+            local name = Text(content, "GameFontHighlightSmall", T("Nom"))
             name:SetPoint("BOTTOM", lookTop, "TOPLEFT", x, y + 1)
             PreviewBar(x, y - 2)
         elseif mode.key == "iconbar" then
             PreviewIcon(x, y + 6, 16)
             PreviewBar(x, y - 6)
         else
-            local none = Text(content, "GameFontDisableSmall", "(rien)")
+            local none = Text(content, "GameFontDisableSmall", T("(rien)"))
             none:SetPoint("CENTER", lookTop, "TOPLEFT", x, y)
         end
     end
@@ -536,27 +552,27 @@ local function Build()
     local instanceButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     instanceButton:SetSize(LABEL_W + #ns.MODES * COL_W, 22)
     instanceButton:SetPoint("TOPLEFT", lookTop, "TOPLEFT", 0, -PREVIEW_H - #ns.KINDS * ROW_H - 8)
-    local function InstanceText() return "En donjon / raid : " .. ns.INSTANCE_LABEL[ns.InstanceMode()] end
+    local function InstanceText() return T("En donjon / raid") .. T(" : ") .. ns.INSTANCE_LABEL[ns.InstanceMode()] end
     instanceButton:SetScript("OnClick", function(self)
         ns.SetInstanceMode(ns.NextKey(ns.INSTANCE_MODES, ns.InstanceMode()))
         self:SetText(InstanceText())
     end)
     OnRefresh(function() instanceButton:SetText(InstanceText()) end)
     local instanceNote = Text(content, "GameFontDisableSmall",
-        "En donjon et en raid, le jeu verrouille les barres alliées : aucune icône n'y est possible, "
-        .. "seuls ses propres réglages s'appliquent (changés en entrant, remis en sortant).")
+        T("En donjon et en raid, le jeu verrouille les barres alliées : aucune icône n'y est possible, "
+        .. "seuls ses propres réglages s'appliquent (changés en entrant, remis en sortant)."))
     instanceNote:SetPoint("TOPLEFT", instanceButton, "BOTTOMLEFT", 0, -6)
     instanceNote:SetWidth(LABEL_W + #ns.MODES * COL_W)
     instanceNote:SetJustifyH("LEFT")
 
     -- Class icon and bubbles per row
-    local gridTitle = Text(content, "GameFontNormal", "Icône de classe et bulles")
+    local gridTitle = Text(content, "GameFontNormal", T("Icône de classe et bulles"))
     gridTitle:SetPoint("TOPLEFT", instanceNote, "BOTTOMLEFT", 0, -16)
     local gridTop = CreateFrame("Frame", nil, content)
     gridTop:SetSize(1, 1)
     gridTop:SetPoint("TOPLEFT", gridTitle, "BOTTOMLEFT", 0, -4)
 
-    local columns = { { key = "class", label = "Icône" } }
+    local columns = { { key = "class", label = T("Icône") } }
     for _, def in ipairs(ns.BUBBLES) do columns[#columns + 1] = def end
     for c, col in ipairs(columns) do
         local head = Text(content, "GameFontHighlightSmall", col.label)
@@ -595,9 +611,9 @@ local function Build()
         end
     end)
     local gridNote = Text(content, "GameFontDisableSmall",
-        "Niveau en haut à droite, vie en bas à gauche, debuffs en bas à droite, buffs en haut à gauche. "
+        T("Niveau en haut à droite, vie en bas à gauche, debuffs en bas à droite, buffs en haut à gauche. "
         .. "La ligne Cible s'ajoute à celle du personnage que tu cibles.\n"
-        .. "L'icône et ses bulles ne s'affichent qu'en « Icône seule » ou « Icône + barre » (sauf bulles des PNJ ennemis).")
+        .. "L'icône et ses bulles ne s'affichent qu'en « Icône seule » ou « Icône + barre » (sauf bulles des PNJ ennemis)."))
     gridNote:SetPoint("TOPLEFT", gridTop, "TOPLEFT", 0, -16 - #ns.ROWS * ROW_H - 4)
     gridNote:SetWidth(LABEL_W + #columns * COL_W)
     gridNote:SetJustifyH("LEFT")
@@ -619,6 +635,6 @@ function ns.OpenOptions()
     if category and Settings and Settings.OpenToCategory then
         Settings.OpenToCategory(category:GetID())
     else
-        ns.Print("panneau d'options indisponible.")
+        ns.Print(T("panneau d'options indisponible."))
     end
 end

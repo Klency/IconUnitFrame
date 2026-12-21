@@ -2,6 +2,7 @@
 -- Left click: options. Right click: menu. Drag: move the button around the minimap.
 
 local _, ns = ...
+local T = ns.T
 
 local button
 
@@ -12,11 +13,18 @@ local function WithIcon(path, text)
     return "|T" .. path .. ":16:16|t " .. text
 end
 
+function ns.LanguageRadios(menu)
+    for _, item in ipairs(ns.LANGUAGES) do
+        menu:CreateRadio(item.label, function() return ns.Language() == item.key end,
+            function() ns.SetLanguage(item.key) end)
+    end
+end
+
 local function BuildMenu(_, root)
     local keepOpen = MenuResponse and MenuResponse.Refresh
     root:CreateTitle(ns.TITLE)
 
-    local profiles = root:CreateButton("Profil : |cffffd100" .. ns.profileName .. "|r")
+    local profiles = root:CreateButton(T("Profil") .. T(" : ") .. "|cffffd100" .. ns.profileName .. "|r")
     for _, name in ipairs(ns.ProfileNames()) do
         local key = ns.global.keys[name]
         local label = name .. ((key and key ~= "") and (" |cff999999(" .. key .. ")|r") or "")
@@ -24,16 +32,16 @@ local function BuildMenu(_, root)
             function() ns.SetProfile(name) end)
     end
     profiles:CreateDivider()
-    profiles:CreateButton("Nouveau profil...", function() ns.AskProfileName("Nom du nouveau profil :") end)
-    profiles:CreateButton("Renommer ce profil...", ns.AskRename)
-    profiles:CreateButton("Par défaut (ce profil)", function()
-        ns.Confirm("Remettre tous les réglages du profil « " .. ns.profileName .. " » par défaut ?", ns.ResetProfile)
+    profiles:CreateButton(T("Nouveau profil..."), function() ns.AskProfileName(T("Nom du nouveau profil :")) end)
+    profiles:CreateButton(T("Renommer ce profil..."), ns.AskRename)
+    profiles:CreateButton(T("Par défaut (ce profil)"), function()
+        ns.Confirm(T("Remettre tous les réglages du profil « %s » par défaut ?"):format(ns.profileName), ns.ResetProfile)
     end)
     root:CreateDivider()
 
-    root:CreateTitle("Apparence des barres d'info")
+    root:CreateTitle(T("Apparence des barres d'info"))
     for _, kind in ipairs(ns.KINDS) do
-        local sub = root:CreateButton(kind.label .. " : |cffffd100" .. ns.MODE_LABEL[ns.Mode(kind.key)] .. "|r")
+        local sub = root:CreateButton(kind.label .. T(" : ") .. "|cffffd100" .. ns.MODE_LABEL[ns.Mode(kind.key)] .. "|r")
         for _, mode in ipairs(ns.MODES) do
             if ns.ModeAllowed(kind.key, mode.key) then
                 sub:CreateRadio(mode.label,
@@ -42,9 +50,9 @@ local function BuildMenu(_, root)
             end
         end
     end
-    local inst = root:CreateButton("En donjon / raid : |cffffd100" .. ns.INSTANCE_LABEL[ns.InstanceMode()] .. "|r")
-    inst:CreateTitle("|cff999999Le jeu y verrouille les barres alliées :|r")
-    inst:CreateTitle("|cff999999seuls ses propres réglages s'appliquent.|r")
+    local inst = root:CreateButton(T("En donjon / raid") .. T(" : ") .. "|cffffd100" .. ns.INSTANCE_LABEL[ns.InstanceMode()] .. "|r")
+    inst:CreateTitle("|cff999999" .. T("Le jeu y verrouille les barres alliées :") .. "|r")
+    inst:CreateTitle("|cff999999" .. T("seuls ses propres réglages s'appliquent.") .. "|r")
     for _, mode in ipairs(ns.INSTANCE_MODES) do
         inst:CreateRadio(mode.label,
             function() return ns.InstanceMode() == mode.key end,
@@ -52,11 +60,11 @@ local function BuildMenu(_, root)
     end
 
     root:CreateDivider()
-    local grid = root:CreateButton("Icône de classe et bulles")
+    local grid = root:CreateButton(T("Icône de classe et bulles"))
     for _, row in ipairs(ns.ROWS) do
         local sub = grid:CreateButton(row.label)
         if row.player then
-            sub:CreateCheckbox("Icône de classe",
+            sub:CreateCheckbox(T("Icône de classe"),
                 function() return ns.ClassIconOn(row.key) end,
                 function() ns.SetClassIcon(row.key, not ns.ClassIconOn(row.key)) end)
         end
@@ -67,24 +75,26 @@ local function BuildMenu(_, root)
         end
     end
 
-    local npcs = root:CreateButton(WithIcon(ns.NPC_CATEGORY.repair.icon, "Icônes des PNJ alliés"))
+    local npcs = root:CreateButton(WithIcon(ns.NPC_CATEGORY.repair.icon, T("Icônes des PNJ alliés")))
     for _, cat in ipairs(ns.NPC_CATEGORIES) do
         npcs:CreateCheckbox(WithIcon(cat.icon, cat.label),
             function() return ns.NPCCategoryOn(cat.key) end,
             function() ns.SetNPCCategory(cat.key, not ns.NPCCategoryOn(cat.key)) end)
     end
     npcs:CreateDivider()
-    npcs:CreateButton("Tout cocher", function()
+    npcs:CreateButton(T("Tout cocher"), function()
         for _, cat in ipairs(ns.NPC_CATEGORIES) do ns.SetNPCCategory(cat.key, true) end
         return keepOpen
     end)
-    npcs:CreateButton("Tout décocher", function()
+    npcs:CreateButton(T("Tout décocher"), function()
         for _, cat in ipairs(ns.NPC_CATEGORIES) do ns.SetNPCCategory(cat.key, false) end
         return keepOpen
     end)
 
     root:CreateDivider()
-    root:CreateButton("Options...", ns.OpenOptions)
+    local language = root:CreateButton(T("Langue") .. T(" : ") .. "|cffffd100" .. ns.LanguageLabel() .. "|r")
+    ns.LanguageRadios(language)
+    root:CreateButton(T("Options..."), ns.OpenOptions)
 end
 
 function ns.ShowMenu(owner)
@@ -152,9 +162,9 @@ function ns.CreateMinimapButton()
     button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:AddLine(ns.TITLE)
-        GameTooltip:AddLine("Clic gauche : options", 1, 1, 1)
-        GameTooltip:AddLine("Clic droit : menu des réglages", 1, 1, 1)
-        GameTooltip:AddLine("Glisser : déplacer ce bouton", 0.7, 0.7, 0.7)
+        GameTooltip:AddLine(T("Clic gauche : options"), 1, 1, 1)
+        GameTooltip:AddLine(T("Clic droit : menu des réglages"), 1, 1, 1)
+        GameTooltip:AddLine(T("Glisser : déplacer ce bouton"), 0.7, 0.7, 0.7)
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -185,16 +195,16 @@ SlashCmdList.ICONUNITFRAME = function(msg)
         ns.ShowMenu(button)
     elseif msg == "debug" then
         local function V(v) return (issecretvalue and issecretvalue(v)) and "<secret>" or tostring(v) end
-        ns.Print(V(UnitName("target")), "|", ns.DescribeTarget(), "| donjon :", tostring(ns.IsInside()))
+        ns.Print(V(UnitName("target")), "|", ns.DescribeTarget(), "| " .. T("donjon :"), tostring(ns.IsInside()))
         if UnitExists("target") and not ns.Public(UnitIsPlayer("target")) then
             local services, list = ns.NPCServices("target"), {}
             for key in pairs(services) do list[#list + 1] = key end
-            ns.Print("PNJ", tostring(ns.NPCID("target")), "titre :", tostring(ns.NPCTitle("target")),
-                "services :", table.concat(list, ", "))
+            ns.Print(T("PNJ"), tostring(ns.NPCID("target")), T("titre :"), tostring(ns.NPCTitle("target")),
+                T("services :"), table.concat(list, ", "))
         end
     elseif msg == "oublier" or msg == "forget" then
         ns.ForgetNPCs()
-        ns.Print("PNJ appris effacés.")
+        ns.Print(T("PNJ appris effacés."))
     else
         ns.OpenOptions()
     end

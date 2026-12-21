@@ -4,6 +4,7 @@
 local ADDON, ns = ...
 ns.ADDON = ADDON
 ns.TITLE = "Icon Unit Frame"
+local T = ns.T
 
 ---------------------------------------------------------------------------
 -- Secret values
@@ -16,7 +17,7 @@ function ns.Public(value)
 end
 
 function ns.Print(...)
-    print("|cff66ccffIcon Unit Frame|r :", ...)
+    print("|cff66ccffIcon Unit Frame|r" .. T(" : "):gsub("%s+$", ""), ...)
 end
 
 ---------------------------------------------------------------------------
@@ -92,9 +93,10 @@ ns.ENEMY_RANGE_MAX = 50
 -- Saved settings (IconUnitFrameDB)
 --   profiles[name] = settings (ns.db is the active one), chars["Name-Realm"] = profile name,
 --   keys[name] = shortcut that switches to that profile, nextKey = shortcut for the next profile.
+--   language = "auto", "fr" or "en".
 --   Shared by all profiles: NPCs learned, minimap button, values saved in dungeons.
 ---------------------------------------------------------------------------
-ns.DEFAULT_PROFILE = "Alliés : icône"
+ns.DEFAULT_PROFILE = "Alliés : icône" -- in the language used: see NamePresets
 
 -- "Par défaut" puts a profile back to these.
 ns.DEFAULTS = {
@@ -119,10 +121,11 @@ ns.DEFAULTS = {
 -- Profiles that come with the addon: what differs from DEFAULTS. Added once, so a deleted one
 -- stays deleted; "Par défaut" puts them back to these.
 ns.PRESETS = {
-    { name = "Alliés : barre", settings = { instanceMode = "names", plateMode = { friendlyPlayer = "bar" } } },
-    { name = "Alliés : icône", settings = {} },
-    { name = "Alliés : icône + barre", settings = { instanceMode = "bars", plateMode = { friendlyPlayer = "iconbar" } } },
-    { name = "Alliés : rien", settings = { instanceMode = "off", plateMode = { friendlyPlayer = "none" } } },
+    { fr = "Alliés : barre", en = "Friendly: bar", settings = { instanceMode = "names", plateMode = { friendlyPlayer = "bar" } } },
+    { fr = "Alliés : icône", en = "Friendly: icon", default = true, settings = {} },
+    { fr = "Alliés : icône + barre", en = "Friendly: icon + bar",
+      settings = { instanceMode = "bars", plateMode = { friendlyPlayer = "iconbar" } } },
+    { fr = "Alliés : rien", en = "Friendly: nothing", settings = { instanceMode = "off", plateMode = { friendlyPlayer = "none" } } },
 }
 
 local GLOBAL_DEFAULTS = {
@@ -171,6 +174,16 @@ local function MoveProfile(g, old, new)
     end
 end
 
+-- Names the presets in the language used; the ones saved in the other language follow.
+local function NamePresets(g)
+    for _, preset in ipairs(ns.PRESETS) do
+        preset.name = preset[ns.lang]
+        if preset.default then ns.DEFAULT_PROFILE = preset.name end
+        local other = preset[ns.lang == "en" and "fr" or "en"]
+        if g.profiles[other] and not g.profiles[preset.name] then MoveProfile(g, other, preset.name) end
+    end
+end
+
 -- Adds the presets. A profile that already has the same looks takes the preset's name and keeps its
 -- own settings, rather than leaving two profiles that do the same thing.
 local function AddPresets(g)
@@ -215,6 +228,9 @@ function ns.LoadSettings()
         root.profiles = { ["Défaut"] = old }
     end
     FillDefaults(root, GLOBAL_DEFAULTS)
+    ns.lang = ns.LanguageFor(root.language)
+    ns.TranslateTables()
+    NamePresets(root)
     -- 1.0.0 saved "names" as the default for dungeons, but it never hid the bars on Forever:
     -- now that it does, keep what was on screen (Blizzard's bars)
     if (root.version or 1) < 2 then
@@ -264,7 +280,7 @@ function ns.SetProfile(name)
     ns.db = ns.global.profiles[name]
     ns.global.chars[ns.CharKey()] = name
     ApplyProfile()
-    ns.Print("profil « " .. name .. " ».")
+    ns.Print(T("profil « %s »."):format(name))
 end
 
 function ns.NextProfile()
@@ -296,7 +312,7 @@ function ns.RenameProfile(old, new)
     if ns.profileName == old then ns.profileName = new end
     ns.ApplyKeys()
     if ns.RefreshOptions then ns.RefreshOptions() end
-    ns.Print("profil « " .. old .. " » renommé en « " .. new .. " ».")
+    ns.Print(T("profil « %s » renommé en « %s »."):format(old, new))
     return true
 end
 

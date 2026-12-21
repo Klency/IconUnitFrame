@@ -19,6 +19,7 @@ Des icônes au-dessus des personnages à la place des barres d'info, et l'appare
 - **Distance d'affichage** réglable (celle des barres d'info du jeu), et une distance plus courte pour la barre de vie des ennemis : au-delà, seul leur nom rouge reste.
 - **Quatre profils prêts à l'emploi** : « Alliés : icône », « Alliés : barre », « Alliés : icône + barre » et « Alliés : rien ».
 - **Profils** propres à chaque personnage (nouveau, copier, renommer, supprimer, « Par défaut »), avec un **raccourci clavier** par profil et un raccourci « profil suivant ».
+- **Français et anglais** : la langue du jeu par défaut, ou celle choisie dans les options.
 - Tailles, décalage, bouton sur la minimap, compatible avec le menu des addons.
 
 ## Installation
@@ -40,7 +41,7 @@ Ou l'installer depuis [CurseForge](https://www.curseforge.com/wow/addons/iconuni
 
 ## English summary
 
-Class and service icons above characters instead of nameplates, with level, health %, buff and debuff bubbles per kind of unit (group, raid, friendly / enemy players and NPCs, target), and a choice of look for the game's own nameplates (icon only, name only, full bar, nothing). Friendly nameplates are locked by the game in dungeons and raids: the addon applies the game's own settings there. Settings: minimap button (left click: options, right click: menu) or `/iuf`.
+Class and service icons above characters instead of nameplates, with level, health %, buff and debuff bubbles per kind of unit (group, raid, friendly / enemy players and NPCs, target), and a choice of look for the game's own nameplates (icon only, name only, full bar, nothing). Friendly nameplates are locked by the game in dungeons and raids: the addon applies the game's own settings there. Settings: minimap button (left click: options, right click: menu) or `/iuf`. The addon is in English or French: it follows the game's language, or the one chosen in the options.
 
 ## Licence
 
