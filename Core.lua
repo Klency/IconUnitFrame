@@ -94,7 +94,7 @@ ns.ENEMY_RANGE_MAX = 50
 --   keys[name] = shortcut that switches to that profile, nextKey = shortcut for the next profile.
 --   Shared by all profiles: NPCs learned, minimap button, values saved in dungeons.
 ---------------------------------------------------------------------------
-ns.DEFAULT_PROFILE = "Défaut"
+ns.DEFAULT_PROFILE = "Alliés : icône"
 
 -- "Par défaut" puts a profile back to these.
 ns.DEFAULTS = {
@@ -114,6 +114,15 @@ ns.DEFAULTS = {
     enemyDistance = 0,    -- 0 = as far as the game shows plates
     distance = ns.LIMITS.distance[2],       -- the furthest; "game" = the game's own default
     playerDistance = ns.LIMITS.distance[2],
+}
+
+-- Profiles that come with the addon: what differs from DEFAULTS. Added once, so a deleted one
+-- stays deleted; "Par défaut" puts them back to these.
+ns.PRESETS = {
+    { name = "Alliés : barre", settings = { instanceMode = "names", plateMode = { friendlyPlayer = "bar" } } },
+    { name = "Alliés : icône", settings = {} },
+    { name = "Alliés : icône + barre", settings = { instanceMode = "bars", plateMode = { friendlyPlayer = "iconbar" } } },
+    { name = "Alliés : rien", settings = { instanceMode = "off", plateMode = { friendlyPlayer = "none" } } },
 }
 
 local GLOBAL_DEFAULTS = {
@@ -145,6 +154,50 @@ local function CopyTable(src)
     return copy
 end
 
+-- Fills a profile: with the settings of the preset of that name, if any, then with the defaults.
+local function FillProfile(profile, name)
+    for _, preset in ipairs(ns.PRESETS) do
+        if preset.name == name then FillDefaults(profile, preset.settings) end
+    end
+    FillDefaults(profile, ns.DEFAULTS)
+end
+
+-- Moves a profile to a free name, with its shortcut and the characters that use it.
+local function MoveProfile(g, old, new)
+    g.profiles[new], g.profiles[old] = g.profiles[old], nil
+    g.keys[new], g.keys[old] = g.keys[old], nil
+    for char, used in pairs(g.chars) do
+        if used == old then g.chars[char] = new end
+    end
+end
+
+-- Adds the presets. A profile that already has the same looks takes the preset's name and keeps its
+-- own settings, rather than leaving two profiles that do the same thing.
+local function AddPresets(g)
+    local isPreset, names = {}, {}
+    for _, preset in ipairs(ns.PRESETS) do isPreset[preset.name] = true end
+    for name in pairs(g.profiles) do
+        if not isPreset[name] then names[#names + 1] = name end
+    end
+    table.sort(names)
+    for _, preset in ipairs(ns.PRESETS) do
+        if not g.profiles[preset.name] then
+            local wanted = {}
+            FillProfile(wanted, preset.name)
+            local same
+            for _, name in ipairs(names) do
+                local modes = g.profiles[name] and g.profiles[name].plateMode
+                local equal = type(modes) == "table"
+                for kind, mode in pairs(wanted.plateMode) do
+                    equal = equal and (modes[kind] or ns.DEFAULTS.plateMode[kind]) == mode
+                end
+                same = same or (equal and name) or nil
+            end
+            if same then MoveProfile(g, same, preset.name) else g.profiles[preset.name] = wanted end
+        end
+    end
+end
+
 function ns.CharKey()
     return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
 end
@@ -152,17 +205,16 @@ end
 function ns.LoadSettings()
     local root = type(IconUnitFrameDB) == "table" and IconUnitFrameDB or {}
     IconUnitFrameDB = root
-    -- first version without profiles: its settings become the "Défaut" profile
+    -- first version without profiles: its settings become a profile
     if type(root.profiles) ~= "table" and root.classIconSize ~= nil then
         local old = {}
         for _, key in ipairs(PROFILE_KEYS) do
             old[key] = root[key]
             root[key] = nil
         end
-        root.profiles = { [ns.DEFAULT_PROFILE] = old }
+        root.profiles = { ["Défaut"] = old }
     end
     FillDefaults(root, GLOBAL_DEFAULTS)
-    if next(root.profiles) == nil then root.profiles[ns.DEFAULT_PROFILE] = {} end
     -- 1.0.0 saved "names" as the default for dungeons, but it never hid the bars on Forever:
     -- now that it does, keep what was on screen (Blizzard's bars)
     if (root.version or 1) < 2 then
@@ -171,7 +223,12 @@ function ns.LoadSettings()
         end
         root.version = 2
     end
-    for _, profile in pairs(root.profiles) do FillDefaults(profile, ns.DEFAULTS) end
+    if root.version < 3 then
+        AddPresets(root)
+        root.version = 3
+    end
+    if next(root.profiles) == nil then root.profiles[ns.DEFAULT_PROFILE] = {} end
+    for name, profile in pairs(root.profiles) do FillProfile(profile, name) end
     ns.global = root
     local name = root.chars[ns.CharKey()]
     if not root.profiles[name] then
@@ -235,11 +292,7 @@ function ns.RenameProfile(old, new)
     new = new and strtrim(new) or ""
     if new == old then return true end
     if new == "" or g.profiles[new] or not g.profiles[old] then return false end
-    g.profiles[new], g.profiles[old] = g.profiles[old], nil
-    g.keys[new], g.keys[old] = g.keys[old], nil
-    for char, used in pairs(g.chars) do
-        if used == old then g.chars[char] = new end
-    end
+    MoveProfile(g, old, new)
     if ns.profileName == old then ns.profileName = new end
     ns.ApplyKeys()
     if ns.RefreshOptions then ns.RefreshOptions() end
@@ -261,10 +314,10 @@ function ns.DeleteProfile(name)
     return true
 end
 
--- "Par défaut": the active profile goes back to the default settings.
+-- "Par défaut": the active profile goes back to the default settings (its own, for a preset).
 function ns.ResetProfile()
     wipe(ns.db)
-    FillDefaults(ns.db, ns.DEFAULTS)
+    FillProfile(ns.db, ns.profileName)
     ApplyProfile()
 end
 

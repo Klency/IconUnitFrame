@@ -4,6 +4,7 @@
 
 - Nouvelle apparence « Icône + barre » pour les joueurs alliés, les joueurs ennemis et les PNJ alliés.
 - « Barre complète » et « Nom seul » n'affichent plus l'icône ni ses bulles en plus.
+- Quatre profils livrés avec l'addon : « Alliés : icône », « Alliés : barre », « Alliés : icône + barre » et « Alliés : rien ».
 - Profils : bouton « Renommer ».
 - Donjons et raids : les barres de Blizzard restent par défaut, et « Noms en couleur de classe » cache maintenant vraiment les barres.
 - Distances d'affichage au maximum par défaut.
