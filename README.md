@@ -23,7 +23,7 @@ Des icônes au-dessus des personnages à la place des barres d'info, et l'appare
 ## Installation
 
 Copier le dossier `IconUnitFrame` dans `World of Warcraft\_forever_\Interface\AddOns`, puis `/reload`.
-Ou l'installer depuis CurseForge ou Wago.
+Ou l'installer depuis [CurseForge](https://www.curseforge.com/wow/addons/iconunitframe).
 
 ## Utilisation
 
