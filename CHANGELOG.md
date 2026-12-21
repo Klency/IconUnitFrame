@@ -6,7 +6,7 @@
 - « Barre complète » et « Nom seul » n'affichent plus l'icône ni ses bulles en plus.
 - Distances d'affichage au maximum par défaut.
 - Un profil réglé sur « Défaut du jeu » remet bien la distance du jeu quand on y passe.
-- Titres des curseurs alignés à gauche : ils n'étaient plus lisibles en entier.
+- Options : tout tient dans la largeur de la fenêtre, les titres des curseurs ne sont plus coupés.
 
 ## 1.0.0
 

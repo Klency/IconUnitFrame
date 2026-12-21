@@ -7,7 +7,11 @@ local _, ns = ...
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local CLASS_ICONS = "Interface\\TargetingFrame\\UI-Classes-Circles"
-local LABEL_W, COL_W, ROW_H = 110, 50, 20
+-- The game's options window shows about 645 units: everything has to fit in CONTENT_W.
+local CONTENT_W, CONTENT_H = 644, 1070
+local LEFT_W = 295                       -- text width in the left column
+local RIGHT_X = 325                      -- right column: RIGHT_X + LABEL_W + 5 * COL_W = 640
+local LABEL_W, COL_W, ROW_H = 85, 46, 20
 local category
 local refreshers = {} -- functions run when the panel is shown
 
@@ -87,7 +91,7 @@ local MODIFIER_ONLY = { LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true
 
 local function KeyField(parent, get, set)
     local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    b:SetSize(150, 22)
+    b:SetSize(140, 22)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:EnableKeyboard(false)
     local function Show()
@@ -232,11 +236,15 @@ local function Build()
         scroll:SetPoint("TOPLEFT", 0, -6)
         scroll:SetPoint("BOTTOMRIGHT", -28, 6)
         content = CreateFrame("Frame", nil, scroll)
-        content:SetSize(700, 1010)
+        content:SetSize(CONTENT_W, CONTENT_H)
         scroll:SetScrollChild(content)
-        scroll:SetScript("OnSizeChanged", function(self, width)
-            if width and width > 0 then content:SetWidth(width) end
-        end)
+        -- narrower window: shrink everything rather than cut the right side
+        local function Fit()
+            local width = scroll:GetWidth()
+            if width and width > 0 then content:SetScale(math.min(1, width / CONTENT_W)) end
+        end
+        scroll:SetScript("OnSizeChanged", Fit)
+        OnRefresh(Fit)
     end
 
     local title = Text(content, "GameFontNormalLarge", ns.TITLE)
@@ -255,7 +263,7 @@ local function Build()
     local profileTitle = Text(content, "GameFontNormal", "Profil (propre à chaque personnage)")
     profileTitle:SetPoint("TOPLEFT", intro, "BOTTOMLEFT", 0, -14)
     local profileButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-    profileButton:SetSize(200, 22)
+    profileButton:SetSize(196, 22)
     profileButton:SetPoint("TOPLEFT", profileTitle, "BOTTOMLEFT", 0, -6)
     OnRefresh(function() profileButton:SetText(ns.profileName .. "  |cffffd100v|r") end)
     profileButton:SetScript("OnClick", function(self)
@@ -314,6 +322,7 @@ local function Build()
         "Clic puis une touche (avec Ctrl / Alt / Maj si tu veux). Clic droit : effacer.\n"
         .. "Le raccourci passe avant l'action déjà liée à cette touche.")
     keyNote:SetPoint("TOPLEFT", nextLabel, "BOTTOMLEFT", 0, -12)
+    keyNote:SetWidth(LEFT_W)
     keyNote:SetJustifyH("LEFT")
     local sliders = {
         { "Taille de l'icône de classe", "classIconSize", ns.ResizeAll },
@@ -342,7 +351,6 @@ local function Build()
     if ns.HasCVar(ns.DistanceCVar("playerDistance")) then
         distanceRows[2] = { "Distance des joueurs (mètres)", "playerDistance" }
     end
-    local distanceSliders = {}
     for _, def in ipairs(distanceRows) do
         local key = def[2]
         local limits = ns.LIMITS.distance
@@ -360,13 +368,11 @@ local function Build()
                 return text
             end)
         s:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -36)
-        distanceSliders[#distanceSliders + 1] = s
         last = s
     end
     local resetDistance = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-    resetDistance:SetSize(110, 20)
-    resetDistance:SetPoint("LEFT", distanceSliders[1], "RIGHT", 30, 0)
-    resetDistance:SetText("Défaut du jeu")
+    resetDistance:SetSize(190, 22)
+    resetDistance:SetText("Distances : défaut du jeu")
     resetDistance:SetScript("OnClick", function()
         ns.ResetDistance()
         for _, fn in ipairs(refreshers) do fn() end
@@ -395,10 +401,12 @@ local function Build()
         "Distance générale : celle des barres d'info du jeu (le jeu peut la plafonner).\n"
         .. "Ennemis en « Barre complète » : au-delà, la barre s'efface et le nom rouge reste.")
     distanceNote:SetPoint("TOPLEFT", last, "BOTTOMLEFT", -24, -22)
+    distanceNote:SetWidth(LEFT_W)
     distanceNote:SetJustifyH("LEFT")
+    resetDistance:SetPoint("TOPLEFT", distanceNote, "BOTTOMLEFT", 0, -8)
 
     local minimapCheck = Check(content)
-    minimapCheck:SetPoint("TOPLEFT", distanceNote, "BOTTOMLEFT", -4, -6)
+    minimapCheck:SetPoint("TOPLEFT", resetDistance, "BOTTOMLEFT", -4, -8)
     local minimapLabel = Text(content, "GameFontHighlightSmall", "Bouton sur la minimap")
     minimapLabel:SetPoint("LEFT", minimapCheck, "RIGHT", 2, 0)
     minimapCheck:SetScript("OnClick", function(self)
@@ -422,7 +430,7 @@ local function Build()
     -------------------------------------------------------------- right column
     local right = CreateFrame("Frame", nil, content)
     right:SetSize(1, 1)
-    right:SetPoint("TOPLEFT", content, "TOPLEFT", 340, -70)
+    right:SetPoint("TOPLEFT", content, "TOPLEFT", RIGHT_X, -70)
     local function ColX(c) return LABEL_W + (c - 0.5) * COL_W end
 
     -- Look of the game's plates
@@ -454,12 +462,12 @@ local function Build()
         local back = content:CreateTexture(nil, "ARTWORK", nil, -1)
         back:SetTexture(WHITE)
         back:SetVertexColor(0, 0, 0, 0.9)
-        back:SetSize(44, 9)
+        back:SetSize(38, 9)
         back:SetPoint("TOP", lookTop, "TOPLEFT", x, top)
         local fill = content:CreateTexture(nil, "ARTWORK")
         fill:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
         fill:SetVertexColor(0.1, 0.85, 0.1)
-        fill:SetSize(30, 7)
+        fill:SetSize(26, 7)
         fill:SetPoint("TOPLEFT", back, "TOPLEFT", 1, -1)
     end
     for c, mode in ipairs(ns.MODES) do
