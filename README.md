@@ -14,7 +14,7 @@ Des icônes au-dessus des personnages à la place des barres d'info, et l'appare
   - vie en % (en bas à gauche : vert à 90 % et plus, jaune de 30 à 90 %, rouge en dessous) ;
   - debuffs (en bas à droite) et buffs (en haut à gauche) : icône du premier et nombre total.
 - **Ligne « Cible alliée »** : ce qu'elle coche s'ajoute sur le joueur ou PNJ allié que tu cibles.
-- **Apparence des barres d'info du jeu** pour joueurs / PNJ alliés et ennemis : icône seule, nom seul, barre complète ou rien.
+- **Apparence des barres d'info du jeu** pour joueurs / PNJ alliés et ennemis : icône seule, nom seul, barre complète, icône + barre ou rien. L'icône et ses bulles n'apparaissent qu'avec « Icône seule » et « Icône + barre » (les PNJ ennemis n'ont pas d'icône, seulement des bulles).
 - **Donjons et raids** : le jeu y verrouille les barres alliées, aucune icône n'y est possible. L'addon applique alors les réglages du jeu choisis (noms en couleur de classe par défaut) et remet les tiens en sortant.
 - **Distance d'affichage** réglable (celle des barres d'info du jeu), et une distance plus courte pour la barre de vie des ennemis : au-delà, seul leur nom rouge reste.
 - **Profils** propres à chaque personnage (nouveau, copier, supprimer, « Par défaut »), avec un **raccourci clavier** par profil et un raccourci « profil suivant ».

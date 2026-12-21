@@ -436,21 +436,36 @@ local function Build()
     local _, myClass = UnitClass("player")
     local myCoords = myClass and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[myClass]
     local myColour = myClass and (CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS)[myClass]
+    local function PreviewIcon(x, y, size)
+        local ring = content:CreateTexture(nil, "ARTWORK", nil, -1)
+        ring:SetTexture(WHITE)
+        ring:SetSize(size + 4, size + 4)
+        ring:SetPoint("CENTER", lookTop, "TOPLEFT", x, y)
+        if myColour then ring:SetVertexColor(myColour.r, myColour.g, myColour.b) end
+        ns.RoundMask(content, ring)
+        local icon = content:CreateTexture(nil, "ARTWORK")
+        icon:SetTexture(CLASS_ICONS)
+        if myCoords then icon:SetTexCoord(myCoords[1], myCoords[2], myCoords[3], myCoords[4]) end
+        icon:SetSize(size, size)
+        icon:SetPoint("CENTER", ring, "CENTER")
+        ns.RoundMask(content, icon)
+    end
+    local function PreviewBar(x, top)
+        local back = content:CreateTexture(nil, "ARTWORK", nil, -1)
+        back:SetTexture(WHITE)
+        back:SetVertexColor(0, 0, 0, 0.9)
+        back:SetSize(44, 9)
+        back:SetPoint("TOP", lookTop, "TOPLEFT", x, top)
+        local fill = content:CreateTexture(nil, "ARTWORK")
+        fill:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
+        fill:SetVertexColor(0.1, 0.85, 0.1)
+        fill:SetSize(30, 7)
+        fill:SetPoint("TOPLEFT", back, "TOPLEFT", 1, -1)
+    end
     for c, mode in ipairs(ns.MODES) do
         local x, y = ColX(c), -PREVIEW_H / 2
         if mode.key == "icon" then
-            local ring = content:CreateTexture(nil, "ARTWORK", nil, -1)
-            ring:SetTexture(WHITE)
-            ring:SetSize(26, 26)
-            ring:SetPoint("CENTER", lookTop, "TOPLEFT", x, y)
-            if myColour then ring:SetVertexColor(myColour.r, myColour.g, myColour.b) end
-            ns.RoundMask(content, ring)
-            local icon = content:CreateTexture(nil, "ARTWORK")
-            icon:SetTexture(CLASS_ICONS)
-            if myCoords then icon:SetTexCoord(myCoords[1], myCoords[2], myCoords[3], myCoords[4]) end
-            icon:SetSize(22, 22)
-            icon:SetPoint("CENTER", ring, "CENTER")
-            ns.RoundMask(content, icon)
+            PreviewIcon(x, y, 22)
         elseif mode.key == "name" then
             local name = Text(content, "GameFontNormal", "Nom")
             name:SetTextColor(1, 1, 1)
@@ -458,16 +473,10 @@ local function Build()
         elseif mode.key == "bar" then
             local name = Text(content, "GameFontHighlightSmall", "Nom")
             name:SetPoint("BOTTOM", lookTop, "TOPLEFT", x, y + 1)
-            local back = content:CreateTexture(nil, "ARTWORK", nil, -1)
-            back:SetTexture(WHITE)
-            back:SetVertexColor(0, 0, 0, 0.9)
-            back:SetSize(44, 9)
-            back:SetPoint("TOP", lookTop, "TOPLEFT", x, y - 2)
-            local fill = content:CreateTexture(nil, "ARTWORK")
-            fill:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
-            fill:SetVertexColor(0.1, 0.85, 0.1)
-            fill:SetSize(30, 7)
-            fill:SetPoint("TOPLEFT", back, "TOPLEFT", 1, -1)
+            PreviewBar(x, y - 2)
+        elseif mode.key == "iconbar" then
+            PreviewIcon(x, y + 6, 16)
+            PreviewBar(x, y - 6)
         else
             local none = Text(content, "GameFontDisableSmall", "(rien)")
             none:SetPoint("CENTER", lookTop, "TOPLEFT", x, y)
@@ -563,7 +572,8 @@ local function Build()
     end)
     local gridNote = Text(content, "GameFontDisableSmall",
         "Niveau en haut à droite, vie en bas à gauche, debuffs en bas à droite, buffs en haut à gauche. "
-        .. "La ligne Cible s'ajoute à celle du personnage que tu cibles.")
+        .. "La ligne Cible s'ajoute à celle du personnage que tu cibles.\n"
+        .. "L'icône et ses bulles ne s'affichent qu'en « Icône seule » ou « Icône + barre » (sauf bulles des PNJ ennemis).")
     gridNote:SetPoint("TOPLEFT", gridTop, "TOPLEFT", 0, -16 - #ns.ROWS * ROW_H - 4)
     gridNote:SetWidth(LABEL_W + #columns * COL_W)
     gridNote:SetJustifyH("LEFT")

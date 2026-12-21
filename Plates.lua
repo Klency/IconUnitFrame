@@ -1,6 +1,6 @@
 -- Icon Unit Frame - Plates
 -- Draws the class / service icon and the bubbles above each character, and shows the game's own
--- nameplate as chosen (icon only, name only, full bar or nothing).
+-- nameplate as chosen (icon only, name only, full bar, icon and bar, or nothing).
 -- Everything is attached to the nameplate itself, never to the game's UnitFrame, which the
 -- "look" setting (or another addon) may hide.
 
@@ -165,9 +165,16 @@ end
 local wanted = {}
 local FRIENDLY = { friendlyPlayer = true, friendlyNpc = true }
 
+-- The icon and its bubbles show in the looks with an icon. Enemy NPCs can't have an icon: their
+-- bubbles only follow the grid.
+local function ShowsBadge(rec)
+    return ns.ICON_MODES[rec.mode] or rec.kind == "enemyNpc"
+end
+
 -- Bubbles for this unit: its own row, plus the "target" row while it is your friendly target.
 local function WantedBubbles(rec)
     local any = false
+    if not ShowsBadge(rec) then return wanted, false end
     local asTarget = rec.target and FRIENDLY[rec.kind]
     for _, def in ipairs(ns.BUBBLES) do
         local on = ns.BubbleOn(rec.row, def.key) or (asTarget and ns.BubbleOn("target", def.key)) or false
@@ -178,7 +185,7 @@ local function WantedBubbles(rec)
 end
 
 local function WantsClassIcon(rec, unit)
-    if not Public(UnitIsPlayer(unit)) then return false end
+    if not ns.ICON_MODES[rec.mode] or not Public(UnitIsPlayer(unit)) then return false end
     return ns.ClassIconOn(rec.row) or (rec.target and FRIENDLY[rec.kind] and ns.ClassIconOn("target")) or false
 end
 
@@ -203,7 +210,7 @@ function ns.UpdatePlate(plate, unit)
     rec.mode = ns.Mode(kind)
 
     if frame then
-        if rec.mode == "bar" then
+        if ns.BAR_MODES[rec.mode] then
             RestoreGameParts(frame)
         else
             HideGameParts(frame, rec.mode == "name" and "name" or "icon")
@@ -221,7 +228,7 @@ function ns.UpdatePlate(plate, unit)
         coords = class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
         rec.class = class
     end
-    local service = kind == "friendlyNpc" and Public(UnitName(unit)) and ns.NPCIcon(unit)
+    local service = kind == "friendlyNpc" and ns.ICON_MODES[rec.mode] and Public(UnitName(unit)) and ns.NPCIcon(unit)
     local bubbles, anyBubble = WantedBubbles(rec)
 
     if not (coords or service or anyBubble) then
@@ -390,7 +397,7 @@ function ns.UpdateEnemyRanges()
     for unit, plate in pairs(ns.unitPlates) do
         local rec = ns.plates[plate]
         if rec then
-            if yards and not FRIENDLY[rec.kind] and rec.mode == "bar" then
+            if yards and not FRIENDLY[rec.kind] and ns.BAR_MODES[rec.mode] then
                 local inRange, secret = EnemyInRange(unit, yards)
                 if inRange == nil then
                     SetRangeAlpha(plate, rec, nil, secret)

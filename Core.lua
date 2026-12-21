@@ -31,15 +31,19 @@ ns.KINDS = {
     { key = "enemyNpc",       label = "PNJ ennemis" },
 }
 
--- How the game's own plate looks for each kind (our icons are drawn apart from it).
+-- What a kind of unit shows. Our icon (and the bubbles around it) only shows in the looks with
+-- "icon" in them: "bar" and "name" are the game's plate alone.
 ns.MODES = {
     { key = "icon", label = "Icône seule" },
     { key = "name", label = "Nom seul" },
     { key = "bar",  label = "Barre complète" },
+    { key = "iconbar", label = "Icône + barre" },
     { key = "none", label = "Rien" },
 }
 ns.MODE_LABEL = {}
 for _, m in ipairs(ns.MODES) do ns.MODE_LABEL[m.key] = m.label end
+ns.ICON_MODES = { icon = true, iconbar = true }
+ns.BAR_MODES = { bar = true, iconbar = true }
 
 -- Rows of the icon / bubble grid. "target" (friendly targets only) is added on top of the unit's own row.
 ns.ROWS = {
@@ -238,9 +242,9 @@ function ns.ResetProfile()
     ApplyProfile()
 end
 
--- Look of the game's plate for a kind. Enemy NPCs never get an icon: "icon only" is "nothing" there.
+-- Look for a kind. Enemy NPCs never get an icon: "icon only" is "nothing" there.
 function ns.ModeAllowed(kind, mode)
-    return not (kind == "enemyNpc" and mode == "icon")
+    return not (kind == "enemyNpc" and ns.ICON_MODES[mode])
 end
 
 function ns.Mode(kind)
@@ -271,11 +275,24 @@ end
 ---------------------------------------------------------------------------
 -- Changing settings: every change goes through here so the screen follows at once.
 ---------------------------------------------------------------------------
+-- Rows of the icon grid that belong to a kind of player.
+local ICON_ROWS = { friendlyPlayer = { "group", "raid", "friendlyPlayer" }, enemyPlayer = { "enemyPlayer" } }
+
 function ns.SetMode(kind, mode)
     if not ns.ModeAllowed(kind, mode) then mode = "none" end
     ns.db.plateMode[kind] = mode
+    -- a look with an icon while every class icon of that kind is off would show none: switch them on
+    local rows = ns.ICON_MODES[mode] and ICON_ROWS[kind]
+    if rows then
+        local any = false
+        for _, row in ipairs(rows) do any = any or ns.ClassIconOn(row) end
+        if not any then
+            for _, row in ipairs(rows) do ns.db.classIcon[row] = true end
+        end
+    end
     ns.KeepFriendlyPlatesOn()
     ns.RefreshAll()
+    if ns.RefreshOptions then ns.RefreshOptions() end
 end
 
 function ns.SetClassIcon(row, on)

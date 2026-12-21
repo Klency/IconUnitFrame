@@ -2,6 +2,8 @@
 
 ## 1.0.1
 
+- Nouvelle apparence « Icône + barre » pour les joueurs alliés, les joueurs ennemis et les PNJ alliés.
+- « Barre complète » et « Nom seul » n'affichent plus l'icône ni ses bulles en plus.
 - Distances d'affichage au maximum par défaut.
 - Un profil réglé sur « Défaut du jeu » remet bien la distance du jeu quand on y passe.
 - Titres des curseurs alignés à gauche : ils n'étaient plus lisibles en entier.
