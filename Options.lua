@@ -78,6 +78,20 @@ function ns.AskProfileName(title, copyFrom)
     })
 end
 
+function ns.AskRename()
+    local old = ns.profileName
+    local popup = StaticPopup_Show("ICONUNITFRAME_PROFILE_NAME", "Nouveau nom du profil « " .. old .. " » :", nil, {
+        done = function(name)
+            if not ns.RenameProfile(old, name) then ns.Print("nom vide ou déjà utilisé.") end
+        end,
+    })
+    local box = popup and EditBoxOf(popup)
+    if box then
+        box:SetText(old)
+        box:HighlightText()
+    end
+end
+
 function ns.Confirm(text, done)
     StaticPopup_Show("ICONUNITFRAME_CONFIRM", text, nil, { done = done })
 end
@@ -287,13 +301,15 @@ local function Build()
         b:SetScript("OnClick", onClick)
         return b
     end
-    local newButton = SmallButton("Nouveau", 72, function() ns.AskProfileName("Nom du nouveau profil :") end)
+    local newButton = SmallButton("Nouveau", 70, function() ns.AskProfileName("Nom du nouveau profil :") end)
     newButton:SetPoint("TOPLEFT", profileButton, "BOTTOMLEFT", 0, -4)
-    local copyButton = SmallButton("Copier", 72, function()
+    local copyButton = SmallButton("Copier", 62, function()
         ns.AskProfileName("Nom de la copie de « " .. ns.profileName .. " » :", ns.profileName)
     end)
     copyButton:SetPoint("LEFT", newButton, "RIGHT", 4, 0)
-    local deleteButton = SmallButton("Supprimer", 82, function()
+    local renameButton = SmallButton("Renommer", 78, ns.AskRename)
+    renameButton:SetPoint("LEFT", copyButton, "RIGHT", 4, 0)
+    local deleteButton = SmallButton("Supprimer", 80, function()
         if #ns.ProfileNames() < 2 then
             ns.Print("impossible de supprimer le seul profil.")
             return
@@ -301,7 +317,7 @@ local function Build()
         local name = ns.profileName
         ns.Confirm("Supprimer le profil « " .. name .. " » ?", function() ns.DeleteProfile(name) end)
     end)
-    deleteButton:SetPoint("LEFT", copyButton, "RIGHT", 4, 0)
+    deleteButton:SetPoint("LEFT", renameButton, "RIGHT", 4, 0)
     local defaultButton = SmallButton("Par défaut", 90, function()
         ns.Confirm("Remettre tous les réglages du profil « " .. ns.profileName .. " » par défaut ?",
             ns.ResetProfile)

@@ -9,7 +9,8 @@ local _, ns = ...
 local FRIENDLY_PLAYERS = GetCVar("nameplateShowFriends") ~= nil and "nameplateShowFriends"
     or "nameplateShowFriendlyPlayers"
 local FRIENDLY_NPCS = "nameplateShowFriendlyNpcs"
-local NAMES_ONLY = "nameplateShowOnlyNames"
+local NAMES_ONLY = GetCVar("nameplateShowOnlyNameForFriendlyPlayerUnits") ~= nil
+    and "nameplateShowOnlyNameForFriendlyPlayerUnits" or "nameplateShowOnlyNames"
 local CLASS_COLOURS = { "nameplateUseClassColorForFriendlyPlayerUnitNames",
     "ShowClassColorInFriendlyNameplate", "nameplateShowFriendlyClassColor" }
 local DISTANCE = { distance = "nameplateMaxDistance", playerDistance = "nameplatePlayerMaxDistance" }

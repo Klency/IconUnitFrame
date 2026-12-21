@@ -110,7 +110,7 @@ ns.DEFAULTS = {
         raid  = { level = true, health = true },
     },
     npcIcons = {},        -- [category] = false to switch one off
-    instanceMode = "names",
+    instanceMode = "game", -- dungeons and raids: Blizzard's plates as they are
     enemyDistance = 0,    -- 0 = as far as the game shows plates
     distance = ns.LIMITS.distance[2],       -- the furthest; "game" = the game's own default
     playerDistance = ns.LIMITS.distance[2],
@@ -163,6 +163,14 @@ function ns.LoadSettings()
     end
     FillDefaults(root, GLOBAL_DEFAULTS)
     if next(root.profiles) == nil then root.profiles[ns.DEFAULT_PROFILE] = {} end
+    -- 1.0.0 saved "names" as the default for dungeons, but it never hid the bars on Forever:
+    -- now that it does, keep what was on screen (Blizzard's bars)
+    if (root.version or 1) < 2 then
+        for _, profile in pairs(root.profiles) do
+            if profile.instanceMode == "names" then profile.instanceMode = ns.DEFAULTS.instanceMode end
+        end
+        root.version = 2
+    end
     for _, profile in pairs(root.profiles) do FillDefaults(profile, ns.DEFAULTS) end
     ns.global = root
     local name = root.chars[ns.CharKey()]
@@ -221,6 +229,24 @@ function ns.NewProfile(name, copyFrom)
     return true
 end
 
+-- Returns false when the new name is taken or empty.
+function ns.RenameProfile(old, new)
+    local g = ns.global
+    new = new and strtrim(new) or ""
+    if new == old then return true end
+    if new == "" or g.profiles[new] or not g.profiles[old] then return false end
+    g.profiles[new], g.profiles[old] = g.profiles[old], nil
+    g.keys[new], g.keys[old] = g.keys[old], nil
+    for char, used in pairs(g.chars) do
+        if used == old then g.chars[char] = new end
+    end
+    if ns.profileName == old then ns.profileName = new end
+    ns.ApplyKeys()
+    if ns.RefreshOptions then ns.RefreshOptions() end
+    ns.Print("profil « " .. old .. " » renommé en « " .. new .. " ».")
+    return true
+end
+
 function ns.DeleteProfile(name)
     local names = ns.ProfileNames()
     if #names < 2 or not ns.global.profiles[name] then return false end
@@ -269,7 +295,7 @@ end
 
 function ns.InstanceMode()
     local mode = ns.db and ns.db.instanceMode
-    return ns.INSTANCE_LABEL[mode] and mode or "names"
+    return ns.INSTANCE_LABEL[mode] and mode or ns.DEFAULTS.instanceMode
 end
 
 ---------------------------------------------------------------------------

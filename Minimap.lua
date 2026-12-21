@@ -25,6 +25,7 @@ local function BuildMenu(_, root)
     end
     profiles:CreateDivider()
     profiles:CreateButton("Nouveau profil...", function() ns.AskProfileName("Nom du nouveau profil :") end)
+    profiles:CreateButton("Renommer ce profil...", ns.AskRename)
     profiles:CreateButton("Par défaut (ce profil)", function()
         ns.Confirm("Remettre tous les réglages du profil « " .. ns.profileName .. " » par défaut ?", ns.ResetProfile)
     end)
