@@ -1,5 +1,11 @@
 # Icon Unit Frame
 
+## 1.0.1
+
+- Distances d'affichage au maximum par défaut.
+- Un profil réglé sur « Défaut du jeu » remet bien la distance du jeu quand on y passe.
+- Titres des curseurs alignés à gauche : ils n'étaient plus lisibles en entier.
+
 ## 1.0.0
 
 Première version.

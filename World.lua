@@ -126,21 +126,20 @@ function ns.ApplyDistance()
         return
     end
     pending.distance = nil
+    local default = (C_CVar and C_CVar.GetCVarDefault) or GetCVarDefault
     for key, name in pairs(DISTANCE) do
-        if type(ns.db[key]) == "number" then Set(name, ns.db[key]) end
+        local value = ns.db[key]
+        if value == "game" then value = default and ns.HasCVar(name) and default(name) end
+        if value then Set(name, value) end
     end
 end
 
--- Back to the game's own default distances (and stop setting them at login).
+-- Back to the game's own default distances. Saved as "game": an empty value would be filled
+-- with the addon's default (the furthest) at the next login.
 function ns.ResetDistance()
     if not ns.db then return end
-    ns.db.distance, ns.db.playerDistance = nil, nil
-    if InCombatLockdown() then return end
-    local default = (C_CVar and C_CVar.GetCVarDefault) or GetCVarDefault
-    for _, name in pairs(DISTANCE) do
-        local value = default and ns.HasCVar(name) and default(name)
-        if value then pcall(SetCVar, name, value) end
-    end
+    ns.db.distance, ns.db.playerDistance = "game", "game"
+    ns.ApplyDistance()
 end
 
 ---------------------------------------------------------------------------

@@ -186,6 +186,9 @@ local function Slider(parent, label, low, high, get, set, step, show)
     _G[name .. "Low"]:SetText(low)
     _G[name .. "High"]:SetText(high)
     local title = _G[name .. "Text"]
+    title:ClearAllPoints() -- left-aligned: a long value was cut on the left when centred
+    title:SetPoint("BOTTOMLEFT", s, "TOPLEFT", -22, 2)
+    title:SetJustifyH("LEFT")
     local quiet = false
     s:SetScript("OnValueChanged", function(_, value)
         value = math.floor(value / step + 0.5) * step
@@ -335,7 +338,7 @@ local function Build()
         last = s
     end
 
-    local distanceRows = { { "Distance d'affichage générale (mètres)", "distance" } }
+    local distanceRows = { { "Distance générale (mètres)", "distance" } }
     if ns.HasCVar(ns.DistanceCVar("playerDistance")) then
         distanceRows[2] = { "Distance des joueurs (mètres)", "playerDistance" }
     end
@@ -353,7 +356,7 @@ local function Build()
                 local inGame = tonumber(GetCVar(ns.DistanceCVar(key)) or "")
                 local text = tostring(v)
                 if inGame and math.floor(inGame + 0.5) ~= v then text = text .. "  |cffff8040(jeu : " .. inGame .. ")|r" end
-                if db()[key] == nil then text = text .. "  |cff999999(défaut du jeu)|r" end
+                if db()[key] == "game" then text = text .. "  |cff999999(défaut du jeu)|r" end
                 return text
             end)
         s:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -36)

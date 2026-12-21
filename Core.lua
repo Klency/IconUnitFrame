@@ -108,7 +108,8 @@ ns.DEFAULTS = {
     npcIcons = {},        -- [category] = false to switch one off
     instanceMode = "names",
     enemyDistance = 0,    -- 0 = as far as the game shows plates
-    -- distance / playerDistance: set once chosen in the options (nil = the game's value)
+    distance = ns.LIMITS.distance[2],       -- the furthest; "game" = the game's own default
+    playerDistance = ns.LIMITS.distance[2],
 }
 
 local GLOBAL_DEFAULTS = {
@@ -234,7 +235,6 @@ end
 function ns.ResetProfile()
     wipe(ns.db)
     FillDefaults(ns.db, ns.DEFAULTS)
-    if ns.ResetDistance then ns.ResetDistance() end
     ApplyProfile()
 end
 
