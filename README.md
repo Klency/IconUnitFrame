@@ -7,14 +7,13 @@ Des icônes au-dessus des personnages à la place des barres d'info, et l'appare
 
 ## Fonctions
 
-- **Icône de classe** dans un cercle couleur de classe : groupe, raid, autres joueurs alliés, joueurs ennemis, cible (au choix).
+- **Affichage au choix pour chaque ligne** (groupe, raid, autres alliés, PNJ alliés, joueurs ennemis, PNJ ennemis) : icône seule, nom seul, barre complète, icône + barre ou rien. L'icône de classe est dans un cercle à la couleur de la classe ; les PNJ ennemis n'ont pas d'icône.
 - **Icônes de service** au-dessus des PNJ alliés : réparateur, vendeur, réactifs, poisons, maîtres de classe et de métier, commissaire-priseur, banquier, aubergiste, maître de vol, maître des écuries, maître de guerre. L'addon lit le titre du PNJ et retient ce qu'il voit quand tu lui parles.
-- **Bulles** autour de l'icône, au choix pour chaque ligne :
+- **Détails bulles** autour de l'icône, pour les mêmes lignes (grisés quand la ligne n'a pas d'icône) :
   - niveau (en haut à droite, couleur de difficulté) ;
   - vie en % (en bas à gauche : vert à 90 % et plus, jaune de 30 à 90 %, rouge en dessous) ;
   - debuffs (en bas à droite) et buffs (en haut à gauche) : icône du premier et nombre total.
-- **Ligne « Cible alliée »** : ce qu'elle coche s'ajoute sur le joueur ou PNJ allié que tu cibles.
-- **Apparence des barres d'info du jeu** pour joueurs / PNJ alliés et ennemis : icône seule, nom seul, barre complète, icône + barre ou rien. L'icône et ses bulles n'apparaissent qu'avec « Icône seule » et « Icône + barre » (les PNJ ennemis n'ont pas d'icône, seulement des bulles).
+- **Ligne « Cible alliée »** : bulles en plus sur le joueur ou PNJ allié que tu cibles.
 - **Donjons et raids** : le jeu y verrouille les barres alliées, aucune icône n'y est possible. Par défaut, l'addon y laisse les barres de Blizzard ; il peut aussi n'y montrer que les noms en couleur de classe, ou rien, et remet tes réglages en sortant.
 - **Distance d'affichage** réglable (celle des barres d'info du jeu), et une distance plus courte pour la barre de vie des ennemis : au-delà, seul leur nom rouge reste.
 - **Quatre profils prêts à l'emploi** : « Alliés : icône », « Alliés : barre », « Alliés : icône + barre » et « Alliés : rien ».

@@ -39,14 +39,14 @@ local function BuildMenu(_, root)
     end)
     root:CreateDivider()
 
-    root:CreateTitle(T("Apparence des barres d'info"))
-    for _, kind in ipairs(ns.KINDS) do
-        local sub = root:CreateButton(kind.label .. T(" : ") .. "|cffffd100" .. ns.MODE_LABEL[ns.Mode(kind.key)] .. "|r")
+    root:CreateTitle(T("Affichage"))
+    for _, row in ipairs(ns.ROWS) do
+        local sub = root:CreateButton(row.label .. T(" : ") .. "|cffffd100" .. ns.MODE_LABEL[ns.Mode(row.key)] .. "|r")
         for _, mode in ipairs(ns.MODES) do
-            if ns.ModeAllowed(kind.key, mode.key) then
+            if ns.ModeAllowed(row.key, mode.key) then
                 sub:CreateRadio(mode.label,
-                    function() return ns.Mode(kind.key) == mode.key end,
-                    function() ns.SetMode(kind.key, mode.key); return keepOpen end)
+                    function() return ns.Mode(row.key) == mode.key end,
+                    function() ns.SetMode(row.key, mode.key); return keepOpen end)
             end
         end
     end
@@ -60,18 +60,17 @@ local function BuildMenu(_, root)
     end
 
     root:CreateDivider()
-    local grid = root:CreateButton(T("Icône de classe et bulles"))
-    for _, row in ipairs(ns.ROWS) do
+    local grid = root:CreateButton(T("Détails bulles"))
+    for _, row in ipairs(ns.BUBBLE_ROWS) do
         local sub = grid:CreateButton(row.label)
-        if row.player then
-            sub:CreateCheckbox(T("Icône de classe"),
-                function() return ns.ClassIconOn(row.key) end,
-                function() ns.SetClassIcon(row.key, not ns.ClassIconOn(row.key)) end)
-        end
-        for _, def in ipairs(ns.BUBBLES) do
-            sub:CreateCheckbox(def.label .. " |cff999999(" .. def.where .. ")|r",
-                function() return ns.BubbleOn(row.key, def.key) end,
-                function() ns.SetBubble(row.key, def.key, not ns.BubbleOn(row.key, def.key)) end)
+        if not ns.BubblesShow(row.key) then
+            sub:CreateTitle("|cff999999" .. T("Bulles : il faut une apparence avec icône.") .. "|r")
+        else
+            for _, def in ipairs(ns.BUBBLES) do
+                sub:CreateCheckbox(def.label .. " |cff999999(" .. def.where .. ")|r",
+                    function() return ns.BubbleOn(row.key, def.key) end,
+                    function() ns.SetBubble(row.key, def.key, not ns.BubbleOn(row.key, def.key)) end)
+            end
         end
     end
 

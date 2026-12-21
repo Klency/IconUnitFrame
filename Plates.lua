@@ -166,16 +166,10 @@ end
 local wanted = {}
 local FRIENDLY = { friendlyPlayer = true, friendlyNpc = true }
 
--- The icon and its bubbles show in the looks with an icon. Enemy NPCs can't have an icon: their
--- bubbles only follow the grid.
-local function ShowsBadge(rec)
-    return ns.ICON_MODES[rec.mode] or rec.kind == "enemyNpc"
-end
-
 -- Bubbles for this unit: its own row, plus the "target" row while it is your friendly target.
 local function WantedBubbles(rec)
     local any = false
-    if not ShowsBadge(rec) then return wanted, false end
+    if not ns.BubblesShow(rec.row) then return wanted, false end
     local asTarget = rec.target and FRIENDLY[rec.kind]
     for _, def in ipairs(ns.BUBBLES) do
         local on = ns.BubbleOn(rec.row, def.key) or (asTarget and ns.BubbleOn("target", def.key)) or false
@@ -186,8 +180,7 @@ local function WantedBubbles(rec)
 end
 
 local function WantsClassIcon(rec, unit)
-    if not ns.ICON_MODES[rec.mode] or not Public(UnitIsPlayer(unit)) then return false end
-    return ns.ClassIconOn(rec.row) or (rec.target and FRIENDLY[rec.kind] and ns.ClassIconOn("target")) or false
+    return ns.ICON_MODES[rec.mode] and Public(UnitIsPlayer(unit)) and true or false
 end
 
 ---------------------------------------------------------------------------
@@ -208,7 +201,7 @@ function ns.UpdatePlate(plate, unit)
     rec.unit, rec.kind, rec.frame = unit, kind, frame
     rec.row = ns.UnitRow(unit, kind)
     rec.target = IsMyTarget(unit)
-    rec.mode = ns.Mode(kind)
+    rec.mode = ns.Mode(rec.row)
 
     if frame then
         if ns.BAR_MODES[rec.mode] then

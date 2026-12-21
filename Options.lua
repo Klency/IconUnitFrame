@@ -1,7 +1,7 @@
 -- Icon Unit Frame - Options panel (Esc > Options > AddOns > Icon Unit Frame)
 -- Left: sizes, position, distance, minimap button, NPC icons.
--- Right: look of the game's plates (radio grid with previews), dungeon / raid choice,
--- class icon and bubbles per kind of unit (checkbox grid).
+-- Right: what each kind of character shows (radio grid with previews), dungeon / raid choice,
+-- bubbles of the same rows (checkbox grid).
 
 local _, ns = ...
 local T = ns.T
@@ -466,7 +466,7 @@ local function Build()
     local function ColX(c) return LABEL_W + (c - 0.5) * COL_W end
 
     -- Look of the game's plates
-    local lookTitle = Text(content, "GameFontNormal", T("Apparence des barres d'info"))
+    local lookTitle = Text(content, "GameFontNormal", T("Affichage"))
     lookTitle:SetPoint("TOPLEFT", right, "TOPLEFT", 0, 0)
     local lookTop = CreateFrame("Frame", nil, content)
     lookTop:SetSize(1, 1)
@@ -525,20 +525,20 @@ local function Build()
 
     local radios = {}
     local function RefreshRadios()
-        for _, r in ipairs(radios) do r:SetChecked(ns.Mode(r.kind) == r.mode) end
+        for _, r in ipairs(radios) do r:SetChecked(ns.Mode(r.row) == r.mode) end
     end
     OnRefresh(RefreshRadios)
-    for row, kind in ipairs(ns.KINDS) do
-        local y = -PREVIEW_H - (row - 0.5) * ROW_H
-        local label = Text(content, "GameFontHighlightSmall", kind.label)
+    for i, row in ipairs(ns.ROWS) do
+        local y = -PREVIEW_H - (i - 0.5) * ROW_H
+        local label = Text(content, "GameFontHighlightSmall", row.label)
         label:SetPoint("LEFT", lookTop, "TOPLEFT", 0, y)
         for c, mode in ipairs(ns.MODES) do
             local radio = Radio(content)
             radio:SetPoint("CENTER", lookTop, "TOPLEFT", ColX(c), y)
-            radio.kind, radio.mode = kind.key, mode.key
-            if ns.ModeAllowed(kind.key, mode.key) then
+            radio.row, radio.mode = row.key, mode.key
+            if ns.ModeAllowed(row.key, mode.key) then
                 radio:SetScript("OnClick", function()
-                    ns.SetMode(kind.key, mode.key)
+                    ns.SetMode(row.key, mode.key)
                     RefreshRadios()
                 end)
             else
@@ -551,7 +551,7 @@ local function Build()
     -- Dungeon / raid
     local instanceButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     instanceButton:SetSize(LABEL_W + #ns.MODES * COL_W, 22)
-    instanceButton:SetPoint("TOPLEFT", lookTop, "TOPLEFT", 0, -PREVIEW_H - #ns.KINDS * ROW_H - 8)
+    instanceButton:SetPoint("TOPLEFT", lookTop, "TOPLEFT", 0, -PREVIEW_H - #ns.ROWS * ROW_H - 8)
     local function InstanceText() return T("En donjon / raid") .. T(" : ") .. ns.INSTANCE_LABEL[ns.InstanceMode()] end
     instanceButton:SetScript("OnClick", function(self)
         ns.SetInstanceMode(ns.NextKey(ns.INSTANCE_MODES, ns.InstanceMode()))
@@ -565,57 +565,45 @@ local function Build()
     instanceNote:SetWidth(LABEL_W + #ns.MODES * COL_W)
     instanceNote:SetJustifyH("LEFT")
 
-    -- Class icon and bubbles per row
-    local gridTitle = Text(content, "GameFontNormal", T("Icône de classe et bulles"))
+    -- Bubbles per row
+    local gridTitle = Text(content, "GameFontNormal", T("Détails bulles"))
     gridTitle:SetPoint("TOPLEFT", instanceNote, "BOTTOMLEFT", 0, -16)
     local gridTop = CreateFrame("Frame", nil, content)
     gridTop:SetSize(1, 1)
     gridTop:SetPoint("TOPLEFT", gridTitle, "BOTTOMLEFT", 0, -4)
 
-    local columns = { { key = "class", label = T("Icône") } }
-    for _, def in ipairs(ns.BUBBLES) do columns[#columns + 1] = def end
-    for c, col in ipairs(columns) do
-        local head = Text(content, "GameFontHighlightSmall", col.label)
+    for c, def in ipairs(ns.BUBBLES) do
+        local head = Text(content, "GameFontHighlightSmall", def.label)
         head:SetPoint("TOP", gridTop, "TOPLEFT", ColX(c), 0)
     end
     local checks = {}
-    for r, row in ipairs(ns.ROWS) do
-        local y = -16 - (r - 0.5) * ROW_H
+    for i, row in ipairs(ns.BUBBLE_ROWS) do
+        local y = -16 - (i - 0.5) * ROW_H
         local label = Text(content, "GameFontHighlightSmall", row.label)
         label:SetPoint("LEFT", gridTop, "TOPLEFT", 0, y)
-        for c, col in ipairs(columns) do
+        for c, def in ipairs(ns.BUBBLES) do
             local check = Check(content, 24)
             check:SetPoint("CENTER", gridTop, "TOPLEFT", ColX(c), y)
-            check.row, check.col = row.key, col.key
-            if col.key == "class" and not row.player then
-                Disable(check) -- NPCs have no class icon
-            else
-                check:SetScript("OnClick", function(self)
-                    if col.key == "class" then
-                        ns.SetClassIcon(row.key, self:GetChecked())
-                    else
-                        ns.SetBubble(row.key, col.key, self:GetChecked())
-                    end
-                end)
-            end
+            check.row, check.col = row.key, def.key
+            check:SetScript("OnClick", function(self) ns.SetBubble(row.key, def.key, self:GetChecked()) end)
             checks[#checks + 1] = check
         end
     end
+    -- a box without effect is greyed and empty; its choice is kept for when the look has an icon again
     OnRefresh(function()
         for _, check in ipairs(checks) do
-            if check.col == "class" then
-                check:SetChecked(ns.ClassIconOn(check.row))
-            else
-                check:SetChecked(ns.BubbleOn(check.row, check.col))
-            end
+            local shows = ns.BubblesShow(check.row)
+            check:SetChecked(shows and ns.BubbleOn(check.row, check.col))
+            check:SetEnabled(shows)
+            check:SetAlpha(shows and 1 or 0.3)
         end
     end)
     local gridNote = Text(content, "GameFontDisableSmall",
-        T("Niveau en haut à droite, vie en bas à gauche, debuffs en bas à droite, buffs en haut à gauche. "
-        .. "La ligne Cible s'ajoute à celle du personnage que tu cibles.\n"
-        .. "L'icône et ses bulles ne s'affichent qu'en « Icône seule » ou « Icône + barre » (sauf bulles des PNJ ennemis)."))
-    gridNote:SetPoint("TOPLEFT", gridTop, "TOPLEFT", 0, -16 - #ns.ROWS * ROW_H - 4)
-    gridNote:SetWidth(LABEL_W + #columns * COL_W)
+        T("Niveau en haut à droite, vie en bas à gauche, debuffs en bas à droite, buffs en haut à gauche.\n"
+        .. "Cases grisées : pas d'icône sur cette ligne au-dessus, donc pas de bulles. "
+        .. "« Cible alliée » : bulles en plus sur l'allié que tu cibles."))
+    gridNote:SetPoint("TOPLEFT", gridTop, "TOPLEFT", 0, -16 - #ns.BUBBLE_ROWS * ROW_H - 4)
+    gridNote:SetWidth(LABEL_W + #ns.MODES * COL_W)
     gridNote:SetJustifyH("LEFT")
 
     panel:SetScript("OnShow", function()

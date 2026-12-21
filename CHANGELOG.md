@@ -3,7 +3,9 @@
 ## 1.0.1
 
 - Addon disponible en français et en anglais : langue du jeu par défaut, au choix dans les options.
-- Nouvelle apparence « Icône + barre » pour les joueurs alliés, les joueurs ennemis et les PNJ alliés.
+- Options plus claires : les grilles « Affichage » et « Détails bulles » ont les mêmes lignes. L'icône se règle à un seul endroit, et les bulles sans effet sont grisées.
+- Affichage séparé pour le groupe, le raid et les autres alliés.
+- Nouvelle apparence « Icône + barre » pour les joueurs et les PNJ alliés.
 - « Barre complète » et « Nom seul » n'affichent plus l'icône ni ses bulles en plus.
 - Quatre profils livrés avec l'addon : « Alliés : icône », « Alliés : barre », « Alliés : icône + barre » et « Alliés : rien ».
 - Profils : bouton « Renommer ».

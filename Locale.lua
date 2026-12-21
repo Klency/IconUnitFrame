@@ -16,7 +16,7 @@ local EN = {
     [" m"] = " yd",
 
     -- kinds, looks, rows, bubbles, dungeons
-    ["Joueurs alliés"] = "Friendly players",
+    ["Autres alliés"] = "Other allies",
     ["PNJ alliés"] = "Friendly NPCs",
     ["Joueurs ennemis"] = "Enemy players",
     ["PNJ ennemis"] = "Enemy NPCs",
@@ -103,17 +103,16 @@ local EN = {
         "General distance: the game's nameplate distance (the game may cap it).\nEnemies on \"Full bar\": beyond their distance, the bar fades and the red name stays.",
     ["Bouton sur la minimap"] = "Minimap button",
     ["Icônes des PNJ alliés"] = "Friendly NPC icons",
-    ["Apparence des barres d'info"] = "Nameplate look",
+    ["Affichage"] = "Display",
     ["Nom"] = "Name",
     ["(rien)"] = "(none)",
     ["En donjon / raid"] = "In dungeons / raids",
     ["En donjon et en raid, le jeu verrouille les barres alliées : aucune icône n'y est possible, seuls ses propres réglages s'appliquent (changés en entrant, remis en sortant)."] =
         "In dungeons and raids, the game locks friendly nameplates: no icon is possible there, only the game's own settings apply (changed on the way in, put back on the way out).",
-    ["Icône de classe et bulles"] = "Class icon and bubbles",
-    ["Icône de classe"] = "Class icon",
-    ["Icône"] = "Icon",
-    ["Niveau en haut à droite, vie en bas à gauche, debuffs en bas à droite, buffs en haut à gauche. La ligne Cible s'ajoute à celle du personnage que tu cibles.\nL'icône et ses bulles ne s'affichent qu'en « Icône seule » ou « Icône + barre » (sauf bulles des PNJ ennemis)."] =
-        "Level top right, health bottom left, debuffs bottom right, buffs top left. The target row is added to the row of the character you target.\nThe icon and its bubbles only show with \"Icon only\" or \"Icon + bar\" (except enemy NPC bubbles).",
+    ["Détails bulles"] = "Bubble details",
+    ["Bulles : il faut une apparence avec icône."] = "Bubbles need a look with an icon.",
+    ["Niveau en haut à droite, vie en bas à gauche, debuffs en bas à droite, buffs en haut à gauche.\nCases grisées : pas d'icône sur cette ligne au-dessus, donc pas de bulles. « Cible alliée » : bulles en plus sur l'allié que tu cibles."] =
+        "Level top right, health bottom left, debuffs bottom right, buffs top left.\nGreyed boxes: no icon on that row above, so no bubbles. \"Friendly target\": extra bubbles on the ally you target.",
     ["panneau d'options indisponible."] = "options panel unavailable.",
     ["Langue"] = "Language",
     ["Automatique"] = "Automatic",
@@ -154,7 +153,7 @@ end
 
 -- Texts of the shared tables, once the language is known.
 function ns.TranslateTables()
-    for _, list in ipairs({ ns.KINDS, ns.MODES, ns.ROWS, ns.BUBBLES, ns.INSTANCE_MODES, ns.NPC_CATEGORIES }) do
+    for _, list in ipairs({ ns.MODES, ns.BUBBLE_ROWS, ns.BUBBLES, ns.INSTANCE_MODES, ns.NPC_CATEGORIES }) do
         for _, item in ipairs(list) do
             item.label = ns.T(item.label)
             if item.where then item.where = ns.T(item.where) end

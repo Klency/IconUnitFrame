@@ -24,16 +24,8 @@ end
 -- What can be chosen
 ---------------------------------------------------------------------------
 
--- The four kinds of nameplates the game draws.
-ns.KINDS = {
-    { key = "friendlyPlayer", label = "Joueurs alliés" },
-    { key = "friendlyNpc",    label = "PNJ alliés" },
-    { key = "enemyPlayer",    label = "Joueurs ennemis" },
-    { key = "enemyNpc",       label = "PNJ ennemis" },
-}
-
--- What a kind of unit shows. Our icon (and the bubbles around it) only shows in the looks with
--- "icon" in them: "bar" and "name" are the game's plate alone.
+-- What a row shows. Our icon (and the bubbles around it) only shows in the looks with "icon" in
+-- them: "bar" and "name" are the game's plate alone.
 ns.MODES = {
     { key = "icon", label = "Icône seule" },
     { key = "name", label = "Nom seul" },
@@ -46,16 +38,19 @@ for _, m in ipairs(ns.MODES) do ns.MODE_LABEL[m.key] = m.label end
 ns.ICON_MODES = { icon = true, iconbar = true }
 ns.BAR_MODES = { bar = true, iconbar = true }
 
--- Rows of the icon / bubble grid. "target" (friendly targets only) is added on top of the unit's own row.
+-- Rows of both grids (look, and bubbles). A character is on one row only: your group or raid first,
+-- then its kind of nameplate (friendly / enemy, player / NPC).
 ns.ROWS = {
-    { key = "group",          label = "Groupe",          player = true },
-    { key = "raid",           label = "Raid",            player = true },
-    { key = "friendlyPlayer", label = "Joueurs alliés",  player = true },
+    { key = "group",          label = "Groupe" },
+    { key = "raid",           label = "Raid" },
+    { key = "friendlyPlayer", label = "Autres alliés" },
     { key = "friendlyNpc",    label = "PNJ alliés" },
-    { key = "enemyPlayer",    label = "Joueurs ennemis", player = true },
+    { key = "enemyPlayer",    label = "Joueurs ennemis" },
     { key = "enemyNpc",       label = "PNJ ennemis" },
-    { key = "target",         label = "Cible alliée",    player = true },
 }
+-- The bubble grid has one more: bubbles added to the friendly character you target.
+ns.BUBBLE_ROWS = { { key = "target", label = "Cible alliée" } }
+for i, row in ipairs(ns.ROWS) do table.insert(ns.BUBBLE_ROWS, i, row) end
 
 -- Small circles on the icon's edge.
 ns.BUBBLES = {
@@ -105,8 +100,8 @@ ns.DEFAULTS = {
     npcIconSize = 30,
     offsetX = 0,
     offsetY = 0,
-    plateMode = { friendlyPlayer = "icon", friendlyNpc = "icon", enemyPlayer = "bar", enemyNpc = "bar" },
-    classIcon = { group = true, raid = true, friendlyPlayer = true },
+    plateMode = { group = "icon", raid = "icon", friendlyPlayer = "icon", friendlyNpc = "icon",
+        enemyPlayer = "bar", enemyNpc = "bar" },
     bubbles = {
         group = { level = true, health = true },
         raid  = { level = true, health = true },
@@ -118,14 +113,18 @@ ns.DEFAULTS = {
     playerDistance = ns.LIMITS.distance[2],
 }
 
+local function FriendlyPlayers(mode)
+    return { group = mode, raid = mode, friendlyPlayer = mode }
+end
+
 -- Profiles that come with the addon: what differs from DEFAULTS. Added once, so a deleted one
 -- stays deleted; "Par défaut" puts them back to these.
 ns.PRESETS = {
-    { fr = "Alliés : barre", en = "Friendly: bar", settings = { instanceMode = "names", plateMode = { friendlyPlayer = "bar" } } },
+    { fr = "Alliés : barre", en = "Friendly: bar", settings = { instanceMode = "names", plateMode = FriendlyPlayers("bar") } },
     { fr = "Alliés : icône", en = "Friendly: icon", default = true, settings = {} },
     { fr = "Alliés : icône + barre", en = "Friendly: icon + bar",
-      settings = { instanceMode = "bars", plateMode = { friendlyPlayer = "iconbar" } } },
-    { fr = "Alliés : rien", en = "Friendly: nothing", settings = { instanceMode = "off", plateMode = { friendlyPlayer = "none" } } },
+      settings = { instanceMode = "bars", plateMode = FriendlyPlayers("iconbar") } },
+    { fr = "Alliés : rien", en = "Friendly: nothing", settings = { instanceMode = "off", plateMode = FriendlyPlayers("none") } },
 }
 
 local GLOBAL_DEFAULTS = {
@@ -163,6 +162,34 @@ local function FillProfile(profile, name)
         if preset.name == name then FillDefaults(profile, preset.settings) end
     end
     FillDefaults(profile, ns.DEFAULTS)
+end
+
+-- Before 1.0.1 one look covered every friendly player, and a "classIcon" box per row could hide the
+-- icon. Now each row has its look: give it the one that shows the same thing.
+local function SplitLooks(profile)
+    local icons = profile.classIcon
+    local modes = type(profile.plateMode) == "table" and profile.plateMode or {}
+    if type(icons) ~= "table" then
+        -- no boxes saved: the group and the raid just take the look of the other friendly players
+        modes.group, modes.raid = modes.group or modes.friendlyPlayer, modes.raid or modes.friendlyPlayer
+        return
+    end
+    profile.classIcon = nil
+    profile.plateMode = modes
+    local friends = modes.friendlyPlayer or "icon"
+    local function Look(row, mode)
+        local icon = icons[row]
+        if icon == nil then icon = row ~= "enemyPlayer" end
+        if icon or not ns.ICON_MODES[mode] then return mode end
+        if mode == "iconbar" then return "bar" end
+        for _, on in pairs(type(profile.bubbles) == "table" and profile.bubbles[row] or {}) do
+            if on then return mode end -- it showed bubbles: keep them
+        end
+        return "none"
+    end
+    modes.group, modes.raid = Look("group", friends), Look("raid", friends)
+    modes.friendlyPlayer = Look("friendlyPlayer", friends)
+    modes.enemyPlayer = Look("enemyPlayer", modes.enemyPlayer or "bar")
 end
 
 -- Moves a profile to a free name, with its shortcut and the characters that use it.
@@ -231,6 +258,7 @@ function ns.LoadSettings()
     ns.lang = ns.LanguageFor(root.language)
     ns.TranslateTables()
     NamePresets(root)
+    for _, profile in pairs(root.profiles) do SplitLooks(profile) end
     -- 1.0.0 saved "names" as the default for dungeons, but it never hid the bars on Forever:
     -- now that it does, keep what was on screen (Blizzard's bars)
     if (root.version or 1) < 2 then
@@ -337,20 +365,25 @@ function ns.ResetProfile()
     ApplyProfile()
 end
 
--- Look for a kind. Enemy NPCs never get an icon: "icon only" is "nothing" there.
-function ns.ModeAllowed(kind, mode)
-    return not (kind == "enemyNpc" and ns.ICON_MODES[mode])
+-- Look of a row. Enemy NPCs never get an icon: "icon only" is "nothing" there.
+function ns.ModeAllowed(row, mode)
+    return not (row == "enemyNpc" and ns.ICON_MODES[mode])
 end
 
-function ns.Mode(kind)
-    local mode = ns.db and ns.db.plateMode[kind]
-    if not ns.MODE_LABEL[mode] then mode = ns.DEFAULTS.plateMode[kind] or "bar" end
-    if not ns.ModeAllowed(kind, mode) then mode = "none" end
+function ns.Mode(row)
+    local mode = ns.db and ns.db.plateMode[row]
+    if not ns.MODE_LABEL[mode] then mode = ns.DEFAULTS.plateMode[row] or "bar" end
+    if not ns.ModeAllowed(row, mode) then mode = "none" end
     return mode
 end
 
-function ns.ClassIconOn(row)
-    return ns.db and ns.db.classIcon[row] == true
+-- Do bubbles show on this row? They go around the icon, so the look needs one. Enemy NPCs have no
+-- icon: theirs show with a name or a bar. The target row needs one friendly row with an icon.
+function ns.BubblesShow(row)
+    if row == "enemyNpc" then return ns.Mode(row) ~= "none" end
+    if row ~= "target" then return ns.ICON_MODES[ns.Mode(row)] == true end
+    return ns.BubblesShow("group") or ns.BubblesShow("raid") or ns.BubblesShow("friendlyPlayer")
+        or ns.BubblesShow("friendlyNpc")
 end
 
 function ns.BubbleOn(row, key)
@@ -370,29 +403,12 @@ end
 ---------------------------------------------------------------------------
 -- Changing settings: every change goes through here so the screen follows at once.
 ---------------------------------------------------------------------------
--- Rows of the icon grid that belong to a kind of player.
-local ICON_ROWS = { friendlyPlayer = { "group", "raid", "friendlyPlayer" }, enemyPlayer = { "enemyPlayer" } }
-
-function ns.SetMode(kind, mode)
-    if not ns.ModeAllowed(kind, mode) then mode = "none" end
-    ns.db.plateMode[kind] = mode
-    -- a look with an icon while every class icon of that kind is off would show none: switch them on
-    local rows = ns.ICON_MODES[mode] and ICON_ROWS[kind]
-    if rows then
-        local any = false
-        for _, row in ipairs(rows) do any = any or ns.ClassIconOn(row) end
-        if not any then
-            for _, row in ipairs(rows) do ns.db.classIcon[row] = true end
-        end
-    end
+function ns.SetMode(row, mode)
+    if not ns.ModeAllowed(row, mode) then mode = "none" end
+    ns.db.plateMode[row] = mode
     ns.KeepFriendlyPlatesOn()
     ns.RefreshAll()
     if ns.RefreshOptions then ns.RefreshOptions() end
-end
-
-function ns.SetClassIcon(row, on)
-    ns.db.classIcon[row] = on and true or false
-    ns.RefreshAll()
 end
 
 function ns.SetBubble(row, key, on)
