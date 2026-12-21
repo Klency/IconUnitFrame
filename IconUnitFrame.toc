@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: Icon Unit Frame
+## Notes: Icônes de classe et de service, niveau, vie, buffs et debuffs au-dessus des personnages. Apparence des barres d'info au choix.
+## Notes-frFR: Icônes de classe et de service, niveau, vie, buffs et debuffs au-dessus des personnages. Apparence des barres d'info au choix.
+## Author: Mana
+## Version: @project-version@
+## IconTexture: Interface\Minimap\Tracking\Class
+## SavedVariables: IconUnitFrameDB
+## X-License: MIT
+## X-Category: Unit Frames
+
+Core.lua
+NPC.lua
+Bubbles.lua
+Plates.lua
+World.lua
+Options.lua
+Minimap.lua
+Init.lua

@@ -1,0 +1,12 @@
+# Icon Unit Frame
+
+## 1.0.0
+
+Première version.
+
+- Icônes de classe (groupe, raid, joueurs alliés, joueurs ennemis, cible) et icônes de service des PNJ alliés.
+- Bulles niveau, vie %, debuffs et buffs, au choix pour chaque type et pour la cible.
+- Apparence des barres d'info du jeu par type : icône seule, nom seul, barre complète ou rien.
+- Réglages du jeu en donjon et en raid, distance d'affichage générale et distance des barres ennemies.
+- Profils par personnage, bouton « Par défaut », raccourcis clavier pour changer de profil.
+- Bouton minimap et menu.

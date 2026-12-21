@@ -1,0 +1,46 @@
+# Icon Unit Frame
+
+Addon World of Warcraft pour **WoW Forever** (client 1.60.1).
+Des icônes au-dessus des personnages à la place des barres d'info, et l'apparence de ces barres au choix.
+
+*English summary below.*
+
+## Fonctions
+
+- **Icône de classe** dans un cercle couleur de classe : groupe, raid, autres joueurs alliés, joueurs ennemis, cible (au choix).
+- **Icônes de service** au-dessus des PNJ alliés : réparateur, vendeur, réactifs, poisons, maîtres de classe et de métier, commissaire-priseur, banquier, aubergiste, maître de vol, maître des écuries, maître de guerre. L'addon lit le titre du PNJ et retient ce qu'il voit quand tu lui parles.
+- **Bulles** autour de l'icône, au choix pour chaque ligne :
+  - niveau (en haut à droite, couleur de difficulté) ;
+  - vie en % (en bas à gauche : vert à 90 % et plus, jaune de 30 à 90 %, rouge en dessous) ;
+  - debuffs (en bas à droite) et buffs (en haut à gauche) : icône du premier et nombre total.
+- **Ligne « Cible alliée »** : ce qu'elle coche s'ajoute sur le joueur ou PNJ allié que tu cibles.
+- **Apparence des barres d'info du jeu** pour joueurs / PNJ alliés et ennemis : icône seule, nom seul, barre complète ou rien.
+- **Donjons et raids** : le jeu y verrouille les barres alliées, aucune icône n'y est possible. L'addon applique alors les réglages du jeu choisis (noms en couleur de classe par défaut) et remet les tiens en sortant.
+- **Distance d'affichage** réglable (celle des barres d'info du jeu), et une distance plus courte pour la barre de vie des ennemis : au-delà, seul leur nom rouge reste.
+- **Profils** propres à chaque personnage (nouveau, copier, supprimer, « Par défaut »), avec un **raccourci clavier** par profil et un raccourci « profil suivant ».
+- Tailles, décalage, bouton sur la minimap, compatible avec le menu des addons.
+
+## Installation
+
+Copier le dossier `IconUnitFrame` dans `World of Warcraft\_forever_\Interface\AddOns`, puis `/reload`.
+Ou l'installer depuis CurseForge ou Wago.
+
+## Utilisation
+
+- Bouton de la minimap : **clic gauche** = options, **clic droit** = menu des réglages, **glisser** = déplacer.
+- `/iuf` : options · `/iuf menu` : menu · `/iuf debug` : état de la barre de ta cible · `/iuf oublier` : efface les PNJ appris.
+
+## Limites
+
+- Les addons ne peuvent rien dessiner dans le monde : tout est accroché aux barres d'info du jeu. L'addon garde donc les barres alliées activées.
+- En combat, le jeu peut cacher aux addons certaines données des autres personnages (buffs et debuffs des ennemis notamment) : la bulle reste alors vide.
+
+---
+
+## English summary
+
+Class and service icons above characters instead of nameplates, with level, health %, buff and debuff bubbles per kind of unit (group, raid, friendly / enemy players and NPCs, target), and a choice of look for the game's own nameplates (icon only, name only, full bar, nothing). Friendly nameplates are locked by the game in dungeons and raids: the addon applies the game's own settings there. Settings: minimap button (left click: options, right click: menu) or `/iuf`.
+
+## Licence
+
+[MIT](LICENSE) © 2026 Mana

@@ -1,0 +1,314 @@
+-- Icon Unit Frame - Core
+-- Shared tables, saved settings and small helpers used by every other file.
+
+local ADDON, ns = ...
+ns.ADDON = ADDON
+ns.TITLE = "Icon Unit Frame"
+
+---------------------------------------------------------------------------
+-- Secret values
+-- The game can hide unit data from addons during a fight ("secret" values). A secret may be handed
+-- to some UI setters but can't be compared, printed or used as a table key.
+---------------------------------------------------------------------------
+function ns.Public(value)
+    if issecretvalue and issecretvalue(value) then return nil end
+    return value
+end
+
+function ns.Print(...)
+    print("|cff66ccffIcon Unit Frame|r :", ...)
+end
+
+---------------------------------------------------------------------------
+-- What can be chosen
+---------------------------------------------------------------------------
+
+-- The four kinds of nameplates the game draws.
+ns.KINDS = {
+    { key = "friendlyPlayer", label = "Joueurs alliés" },
+    { key = "friendlyNpc",    label = "PNJ alliés" },
+    { key = "enemyPlayer",    label = "Joueurs ennemis" },
+    { key = "enemyNpc",       label = "PNJ ennemis" },
+}
+
+-- How the game's own plate looks for each kind (our icons are drawn apart from it).
+ns.MODES = {
+    { key = "icon", label = "Icône seule" },
+    { key = "name", label = "Nom seul" },
+    { key = "bar",  label = "Barre complète" },
+    { key = "none", label = "Rien" },
+}
+ns.MODE_LABEL = {}
+for _, m in ipairs(ns.MODES) do ns.MODE_LABEL[m.key] = m.label end
+
+-- Rows of the icon / bubble grid. "target" (friendly targets only) is added on top of the unit's own row.
+ns.ROWS = {
+    { key = "group",          label = "Groupe",          player = true },
+    { key = "raid",           label = "Raid",            player = true },
+    { key = "friendlyPlayer", label = "Joueurs alliés",  player = true },
+    { key = "friendlyNpc",    label = "PNJ alliés" },
+    { key = "enemyPlayer",    label = "Joueurs ennemis", player = true },
+    { key = "enemyNpc",       label = "PNJ ennemis" },
+    { key = "target",         label = "Cible alliée",    player = true },
+}
+
+-- Small circles on the icon's edge.
+ns.BUBBLES = {
+    { key = "level",  label = "Niveau",  where = "en haut à droite", x = 1,  y = 1 },
+    { key = "health", label = "Vie %",   where = "en bas à gauche",  x = -1, y = -1 },
+    { key = "debuff", label = "Debuffs", where = "en bas à droite",  x = 1,  y = -1 },
+    { key = "buff",   label = "Buffs",   where = "en haut à gauche", x = -1, y = 1 },
+}
+
+-- Friendly plates are locked by the game in dungeons and raids: only its own settings work there.
+ns.INSTANCE_MODES = {
+    { key = "names", label = "Noms en couleur de classe" },
+    { key = "bars",  label = "Barres de Blizzard" },
+    { key = "off",   label = "Rien" },
+    { key = "game",  label = "Ne rien changer (réglages du jeu)" },
+}
+ns.INSTANCE_LABEL = {}
+for _, m in ipairs(ns.INSTANCE_MODES) do ns.INSTANCE_LABEL[m.key] = m.label end
+
+ns.LIMITS = {
+    classIconSize = { 16, 96 },
+    classRing     = { 0, 16 },
+    npcIconSize   = { 16, 96 },
+    offsetX       = { -100, 100 },
+    offsetY       = { -100, 100 },
+    distance      = { 10, 60 },
+}
+
+-- Distances the game can measure to an enemy (with items of known reach), in metres.
+-- In the options, the value after the last one means "as far as the game shows plates".
+ns.ENEMY_RANGES = { 10, 15, 20, 25, 30, 35, 40, 45 }
+ns.ENEMY_RANGE_MAX = 50
+
+---------------------------------------------------------------------------
+-- Saved settings (IconUnitFrameDB)
+--   profiles[name] = settings (ns.db is the active one), chars["Name-Realm"] = profile name,
+--   keys[name] = shortcut that switches to that profile, nextKey = shortcut for the next profile.
+--   Shared by all profiles: NPCs learned, minimap button, values saved in dungeons.
+---------------------------------------------------------------------------
+ns.DEFAULT_PROFILE = "Défaut"
+
+-- "Par défaut" puts a profile back to these.
+ns.DEFAULTS = {
+    classIconSize = 30,
+    classRing = 1,
+    npcIconSize = 30,
+    offsetX = 0,
+    offsetY = 0,
+    plateMode = { friendlyPlayer = "icon", friendlyNpc = "icon", enemyPlayer = "bar", enemyNpc = "bar" },
+    classIcon = { group = true, raid = true, friendlyPlayer = true },
+    bubbles = {
+        group = { level = true, health = true },
+        raid  = { level = true, health = true },
+    },
+    npcIcons = {},        -- [category] = false to switch one off
+    instanceMode = "names",
+    enemyDistance = 0,    -- 0 = as far as the game shows plates
+    -- distance / playerDistance: set once chosen in the options (nil = the game's value)
+}
+
+local GLOBAL_DEFAULTS = {
+    profiles = {},
+    chars = {},
+    keys = {},
+    npcRoles = {},        -- [npcID] = services learned by talking to the NPC
+    minimap = { hide = false, angle = 200 },
+}
+
+-- settings that lived at the top of IconUnitFrameDB before profiles
+local PROFILE_KEYS = { "classIconSize", "classRing", "npcIconSize", "offsetX", "offsetY", "plateMode",
+    "classIcon", "bubbles", "npcIcons", "instanceMode", "enemyDistance", "distance", "playerDistance" }
+
+local function FillDefaults(dst, src)
+    for k, v in pairs(src) do
+        if type(v) == "table" then
+            if type(dst[k]) ~= "table" then dst[k] = {} end
+            FillDefaults(dst[k], v)
+        elseif dst[k] == nil then
+            dst[k] = v
+        end
+    end
+end
+
+local function CopyTable(src)
+    local copy = {}
+    for k, v in pairs(src) do copy[k] = (type(v) == "table") and CopyTable(v) or v end
+    return copy
+end
+
+function ns.CharKey()
+    return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
+end
+
+function ns.LoadSettings()
+    local root = type(IconUnitFrameDB) == "table" and IconUnitFrameDB or {}
+    IconUnitFrameDB = root
+    -- first version without profiles: its settings become the "Défaut" profile
+    if type(root.profiles) ~= "table" and root.classIconSize ~= nil then
+        local old = {}
+        for _, key in ipairs(PROFILE_KEYS) do
+            old[key] = root[key]
+            root[key] = nil
+        end
+        root.profiles = { [ns.DEFAULT_PROFILE] = old }
+    end
+    FillDefaults(root, GLOBAL_DEFAULTS)
+    if next(root.profiles) == nil then root.profiles[ns.DEFAULT_PROFILE] = {} end
+    for _, profile in pairs(root.profiles) do FillDefaults(profile, ns.DEFAULTS) end
+    ns.global = root
+    local name = root.chars[ns.CharKey()]
+    if not root.profiles[name] then
+        name = root.profiles[ns.DEFAULT_PROFILE] and ns.DEFAULT_PROFILE or ns.ProfileNames()[1]
+        root.chars[ns.CharKey()] = name
+    end
+    ns.profileName = name
+    ns.db = root.profiles[name]
+end
+
+---------------------------------------------------------------------------
+-- Profiles
+---------------------------------------------------------------------------
+function ns.ProfileNames()
+    local names = {}
+    for name in pairs(ns.global.profiles) do names[#names + 1] = name end
+    table.sort(names)
+    return names
+end
+
+-- Everything that depends on the settings, after a profile change.
+local function ApplyProfile()
+    ns.ApplyDistance()
+    ns.ApplyInstanceSettings()
+    ns.KeepFriendlyPlatesOn()
+    ns.ResizeAll()
+    if ns.RefreshOptions then ns.RefreshOptions() end
+end
+
+function ns.SetProfile(name)
+    if not (ns.global and ns.global.profiles[name]) then return end
+    ns.profileName = name
+    ns.db = ns.global.profiles[name]
+    ns.global.chars[ns.CharKey()] = name
+    ApplyProfile()
+    ns.Print("profil « " .. name .. " ».")
+end
+
+function ns.NextProfile()
+    local names = ns.ProfileNames()
+    for i, name in ipairs(names) do
+        if name == ns.profileName then return ns.SetProfile(names[i % #names + 1]) end
+    end
+end
+
+-- New profile: a copy of copyFrom, or the defaults. Returns false when the name is taken or empty.
+function ns.NewProfile(name, copyFrom)
+    name = name and strtrim(name) or ""
+    if name == "" or ns.global.profiles[name] then return false end
+    local source = copyFrom and ns.global.profiles[copyFrom]
+    local profile = source and CopyTable(source) or {}
+    FillDefaults(profile, ns.DEFAULTS)
+    ns.global.profiles[name] = profile
+    ns.SetProfile(name)
+    return true
+end
+
+function ns.DeleteProfile(name)
+    local names = ns.ProfileNames()
+    if #names < 2 or not ns.global.profiles[name] then return false end
+    ns.global.profiles[name] = nil
+    ns.global.keys[name] = nil
+    local fallback = ns.global.profiles[ns.DEFAULT_PROFILE] and ns.DEFAULT_PROFILE or ns.ProfileNames()[1]
+    for char, used in pairs(ns.global.chars) do
+        if used == name then ns.global.chars[char] = fallback end
+    end
+    if ns.profileName == name then ns.SetProfile(fallback) end
+    ns.ApplyKeys()
+    return true
+end
+
+-- "Par défaut": the active profile goes back to the default settings.
+function ns.ResetProfile()
+    wipe(ns.db)
+    FillDefaults(ns.db, ns.DEFAULTS)
+    if ns.ResetDistance then ns.ResetDistance() end
+    ApplyProfile()
+end
+
+-- Look of the game's plate for a kind. Enemy NPCs never get an icon: "icon only" is "nothing" there.
+function ns.ModeAllowed(kind, mode)
+    return not (kind == "enemyNpc" and mode == "icon")
+end
+
+function ns.Mode(kind)
+    local mode = ns.db and ns.db.plateMode[kind]
+    if not ns.MODE_LABEL[mode] then mode = ns.DEFAULTS.plateMode[kind] or "bar" end
+    if not ns.ModeAllowed(kind, mode) then mode = "none" end
+    return mode
+end
+
+function ns.ClassIconOn(row)
+    return ns.db and ns.db.classIcon[row] == true
+end
+
+function ns.BubbleOn(row, key)
+    local t = ns.db and ns.db.bubbles[row]
+    return t ~= nil and t[key] == true
+end
+
+function ns.NPCCategoryOn(key)
+    return not ns.db or ns.db.npcIcons[key] ~= false
+end
+
+function ns.InstanceMode()
+    local mode = ns.db and ns.db.instanceMode
+    return ns.INSTANCE_LABEL[mode] and mode or "names"
+end
+
+---------------------------------------------------------------------------
+-- Changing settings: every change goes through here so the screen follows at once.
+---------------------------------------------------------------------------
+function ns.SetMode(kind, mode)
+    if not ns.ModeAllowed(kind, mode) then mode = "none" end
+    ns.db.plateMode[kind] = mode
+    ns.KeepFriendlyPlatesOn()
+    ns.RefreshAll()
+end
+
+function ns.SetClassIcon(row, on)
+    ns.db.classIcon[row] = on and true or false
+    ns.RefreshAll()
+end
+
+function ns.SetBubble(row, key, on)
+    ns.db.bubbles[row] = ns.db.bubbles[row] or {}
+    ns.db.bubbles[row][key] = on and true or false
+    ns.RefreshAll()
+end
+
+function ns.SetNPCCategory(key, on)
+    ns.db.npcIcons[key] = on and true or false
+    ns.KeepFriendlyPlatesOn()
+    ns.RefreshAll()
+end
+
+function ns.SetInstanceMode(mode)
+    ns.db.instanceMode = mode
+    ns.ApplyInstanceSettings()
+end
+
+-- Next value in a list of { key = ... } (for buttons that step through choices).
+function ns.NextKey(list, current, allowed)
+    local index = 1
+    for i, item in ipairs(list) do
+        if item.key == current then index = i end
+    end
+    for step = 1, #list do
+        local item = list[(index - 1 + step) % #list + 1]
+        if not allowed or allowed(item.key) then return item.key end
+    end
+    return current
+end

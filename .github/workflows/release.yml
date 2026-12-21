@@ -1,0 +1,25 @@
+# Builds the addon zip and uploads it when a version tag (v1.0.0, v1.1.0...) is pushed.
+# Each site is skipped while its secret is missing (Settings > Secrets and variables > Actions):
+#   CF_API_KEY      CurseForge API token  (and ## X-Curse-Project-ID in IconUnitFrame.toc)
+#   WAGO_API_TOKEN  Wago Addons API token (and ## X-Wago-ID)
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # GitHub release with the zip
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: BigWigsMods/packager@v2
